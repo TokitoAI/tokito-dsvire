@@ -12,11 +12,11 @@ This inventory is not legal advice and does not replace upstream license texts.
 | `asyncpg` | `0.31.0` | `Apache-2.0` | `allowed` |
 | `boto3` | `1.43.72` | `Apache-2.0` | `allowed` |
 | `botocore` | `1.43.72` | `Apache-2.0` | `allowed` |
-| `certifi` | `2026.7.22` | `MPL-2.0` | `allowed` |
+| `certifi` | `2026.11.20` | `MPL-2.0` | `allowed` |
 | `click` | `8.4.2` | `BSD-3-Clause` | `allowed` |
 | `colorama` | `0.4.6` | `BSD-3-Clause` | `allowed` |
 | `fastapi` | `0.141.1` | `MIT` | `allowed` |
-| `filelock` | `3.32.2` | `MIT` | `allowed` |
+| `filelock` | `4.3.2` | `MIT` | `allowed` |
 | `grpcio` | `1.83.0` | `Apache-2.0` | `allowed` |
 | `h11` | `0.16.0` | `MIT` | `allowed` |
 | `h2` | `4.4.1` | `MIT` | `allowed` |
@@ -28,12 +28,12 @@ This inventory is not legal advice and does not replace upstream license texts.
 | `idna` | `3.18` | `BSD-3-Clause` | `allowed` |
 | `jmespath` | `1.1.0` | `MIT` | `allowed` |
 | `numpy` | `2.4.6` | `BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0` | `allowed` |
-| `pillow` | `12.3.0` | `MIT-CMU` | `allowed` |
+| `pillow` | `13.0.0` | `MIT-CMU` | `allowed` |
 | `portalocker` | `3.2.0` | `BSD-3-Clause` | `allowed` |
 | `protobuf` | `7.35.1` | `BSD-3-Clause` | `allowed` |
 | `pydantic` | `2.13.4` | `MIT` | `allowed` |
 | `pydantic-core` | `2.46.4` | `MIT` | `allowed` |
-| `pypdf` | `6.19.0` | `BSD-3-Clause` | `allowed` |
+| `pypdf` | `6.21.4` | `BSD-3-Clause` | `allowed` |
 | `pypdfium2` | `5.12.1` | `Apache-2.0 OR BSD-3-Clause` | `allowed` |
 | `python-dateutil` | `2.9.0.post0` | `Apache-2.0 OR BSD-3-Clause` | `allowed` |
 | `python-dotenv` | `1.2.2` | `BSD-3-Clause` | `allowed` |
@@ -47,7 +47,7 @@ This inventory is not legal advice and does not replace upstream license texts.
 | `starlette` | `1.6.0` | `BSD-3-Clause` | `allowed` |
 | `typing-extensions` | `4.16.0` | `PSF-2.0` | `allowed` |
 | `typing-inspection` | `0.4.3` | `MIT` | `allowed` |
-| `urllib3` | `2.7.0` | `MIT` | `allowed` |
+| `urllib3` | `2.8.0` | `MIT` | `allowed` |
 | `uvicorn` | `0.52.1` | `BSD-3-Clause` | `allowed` |
 | `uvloop` | `0.22.1` | `MIT` | `allowed` |
 | `watchfiles` | `1.2.0` | `MIT` | `allowed` |

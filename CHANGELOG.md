@@ -5,6 +5,11 @@ All notable changes to DS-ViRe are recorded here. Releases use immutable
 
 ## Unreleased
 
+### Dependency audit fixes
+
+- Upgrade pillow 13.0.0, pypdf 6.21.4, filelock 4.3.2, urllib3 2.8.0, certifi 2026.11.20, setuptools 84.2.1 (test extra) and pin `transformers==5.17.0` (fixes PYSEC-2026-4174) so the required `pip-audit` step passes. No audit step, ignore or test is removed.
+- The ColSmol and ColQwen model manifests record `transformers` 5.17.0, so their manifest hashes (model identities) change; the Pillow version is part of the OpenCLIP adapter, OpenCLIP query baseline and encoder identities. Same-bytes before/after checks (rendered pixels, OpenCLIP calibration scores, ColSmol MaxSim) were identical.
+
 ### Live ColQwen2 encoder
 
 - Pin `vidore/colqwen2-v1.0-hf` (`ddc07d2317c80f75fc742b7362ee9ad1912908f9`) as the live late-interaction retriever. Frozen cycle v5 ColSmol packet hashes are unchanged.
