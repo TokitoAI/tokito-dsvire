@@ -12,7 +12,3 @@ Before doing anything else:
    Tokito repo, including the work loop: your brain PR is opened and approved before any code.
 
 This repo is public. The brain is private, so outside contributors follow `README.md` and `CONTRIBUTING.md`.
-
-This repo's agent-facing `docs/` are being moved into the brain
-([TokitoAI/tokito#1299](https://github.com/TokitoAI/tokito/issues/1299)). Until that lands, check anything
-you take from them against the code, and write new facts only in the brain.
