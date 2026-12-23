@@ -160,6 +160,18 @@ live roadmap.
 - [Project status](docs/STATUS.md) — implemented surface and honest remaining gates
 - [Contributing](CONTRIBUTING.md) and [security policy](SECURITY.md)
 
+## CI and release
+
+Push, pull request, and `v*.*.*` tag builds run on the Buildkite pipeline
+`tokito-dsvire`. `.buildkite/upload.sh` uploads `.buildkite/pipeline.yml` for
+every untagged build, and also `.buildkite/release.yml` when `BUILDKITE_TAG`
+is set. On-demand jobs keep the existing `TASK` dispatch:
+
+- `TASK=openclip-query`
+- `TASK=query-ranking`
+- `TASK=visual-benchmark` with `ADAPTER=text-layout|rapidocr|openclip`
+- `TASK=image-reproducibility` (also the weekly `17 3 * * 1` UTC schedule)
+
 ## Reproduce the release gate
 
 ```bash
@@ -170,7 +182,9 @@ uv run --frozen --no-sync python scripts/verify_release.py \
 
 The release verifier checks dependency locks, strict typing, lint and format,
 tests, generated documentation assets, hostile-PDF/resource behavior, runtime
-licenses, package construction, and known vulnerabilities.
+licenses, package construction, and known vulnerabilities. Buildkite runs the
+same gate on every CI build, then the identity, container, GHCR, and GitHub
+Release steps on a version tag.
 
 ## License
 

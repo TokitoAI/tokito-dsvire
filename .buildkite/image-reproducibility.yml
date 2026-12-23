@@ -1,0 +1,15 @@
+# Independent image reproducibility check — Buildkite equivalent of
+# .github/workflows/image-reproducibility.yml (workflow_dispatch + weekly cron).
+#
+# Uploaded only when a build is started with TASK=image-reproducibility
+# (manually or via a Buildkite scheduled build with cron `17 3 * * 1` UTC).
+
+agents:
+  queue: "${TOKITO_CI_QUEUE:-linux}"
+
+steps:
+  - label: ":whale: independent image reproducibility"
+    command: .buildkite/steps/image-reproducibility.sh
+    timeout_in_minutes: 20
+    concurrency_group: "tokito-dsvire/image-reproducibility"
+    concurrency: 1

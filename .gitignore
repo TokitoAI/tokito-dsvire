@@ -52,6 +52,9 @@ fixtures/evidence/crops/
 artifacts/
 !examples/wave-d-acceptance.json
 
+# Buildkite step evidence written under the checkout.
+ci-out/
+
 # Secrets
 .env
 .env.*

@@ -1,0 +1,23 @@
+# Release steps for a tag build. Uploaded conditionally by .buildkite/upload.sh
+# when BUILDKITE_TAG is set — never gated with YAML `if:` conditions inside
+# this file (same pattern as tokito-api and tokito-site).
+#
+# Ported from .github/workflows/release.yml (verify -> image -> github-release).
+
+agents:
+  queue: "${TOKITO_CI_QUEUE:-linux}"
+
+steps:
+  - label: ":mag: release verify"
+    key: "release-verify"
+    depends_on:
+      - "required-ci"
+    command: .buildkite/steps/release-verify.sh
+    timeout_in_minutes: 15
+
+  - label: ":ghost: publish image and GitHub release"
+    key: "release-publish"
+    depends_on:
+      - "release-verify"
+    command: .buildkite/steps/release-publish.sh
+    timeout_in_minutes: 20

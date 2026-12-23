@@ -23,41 +23,42 @@ def test_visual_runtime_is_optional_but_ci_and_release_verify_it() -> None:
         "psutil>=7.2.2,<8",
         "rapidocr>=3.9.2,<4",
     ]
-    for workflow_name in ["ci.yml", "release.yml"]:
-        workflow = (root / ".github/workflows" / workflow_name).read_text(encoding="utf-8")
-        assert "uv sync --locked --extra test --extra visual" in workflow
-        assert "python scripts/verify_release.py" in workflow
-        assert "uv run --frozen --no-sync" in workflow
+    for step_name in ["ci.sh", "release-verify.sh"]:
+        step = (root / ".buildkite/steps" / step_name).read_text(encoding="utf-8")
+        assert "uv sync --locked --extra test --extra visual" in step
+        assert "python scripts/verify_release.py" in step
+        assert "uv run --frozen --no-sync" in step
 
 
 def test_full_visual_benchmark_workflow_is_manual_pinned_and_evidence_only() -> None:
+    # Visual benchmark moved off GitHub Actions to Buildkite. Buildkite has no
+    # workflow_dispatch, so "manual" here means TASK=visual-benchmark plus
+    # ADAPTER gates the single committed pipeline step; nothing runs on push.
     root = Path(__file__).parents[1]
-    workflow = (root / ".github/workflows/visual-benchmark.yml").read_text(encoding="utf-8")
-
-    assert "workflow_dispatch:" in workflow
-    assert "pull_request:" not in workflow
-    assert "push:" not in workflow
-    assert "permissions:\n  contents: read" in workflow
-    assert "cancel-in-progress: false" in workflow
-    assert "timeout-minutes: 20" in workflow
-    assert "- text-layout" in workflow
-    assert "- rapidocr" in workflow
-    assert "- openclip" in workflow
-    assert 'if [ "$ADAPTER" = openclip ]' in workflow
-    assert "actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd" in workflow
-    assert "actions/setup-python@e797f83bcb11b83ae66e0230d6156d7c80228e7c" in workflow
-    assert "astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78" in workflow
-    assert "uv sync --locked" in workflow
-    assert "--extra openclip" in workflow
-    upload_artifact = "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a"
-    assert upload_artifact in workflow
-    assert upload_artifact in (root / ".github/workflows/release.yml").read_text(encoding="utf-8")
-    assert '"$RUNNER_TEMP/dsvire-visual-sources"' in workflow
-    assert "sha256sum" in workflow
-    assert 'cd "$RESULT_DIR"' in workflow
-    assert "artifacts/*.json" in workflow
-    assert "artifacts/*.json.sha256" in workflow
-    assert "retention-days: 30" in workflow
+    upload = (root / ".buildkite/upload.sh").read_text(encoding="utf-8")
+    assert "visual-benchmark)" in upload
+    assert "ADAPTER" in upload
+    pipeline = (root / ".buildkite/benchmark-visual.yml").read_text(encoding="utf-8")
+    assert "concurrency_group:" in pipeline
+    assert "concurrency: 1" in pipeline
+    assert "timeout_in_minutes: 20" in pipeline
+    assert 'queue: "${TOKITO_CI_QUEUE:-linux}"' in pipeline
+    assert "text-layout" in upload
+    assert "rapidocr" in upload
+    assert "openclip" in upload
+    step = (root / ".buildkite/steps/visual-benchmark.sh").read_text(encoding="utf-8")
+    assert 'if [ "$ADAPTER" = openclip ]' in step
+    assert "uv sync --locked" in step
+    assert "--extra openclip" in step
+    assert "python scripts/check_dependency_lock.py" in step
+    assert '"$CI_SCRATCH/dsvire-visual-sources"' in step
+    assert "sha256sum" in step
+    assert "ci-out" in step
+    assert "upload_artifact" in step
+    common = (root / ".buildkite/steps/ci-common.sh").read_text(encoding="utf-8")
+    assert "buildkite-agent artifact upload" in common
+    release = (root / ".buildkite/steps/release-verify.sh").read_text(encoding="utf-8")
+    assert "upload_artifact" in release
 
 
 def test_full_corpus_query_workflow_is_manual_pinned_and_source_free() -> None:

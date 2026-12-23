@@ -1,0 +1,17 @@
+# Buildkite equivalent of the former ci.yml GitHub Actions workflow.
+#
+# Every command is a path to a script in this repository, never an inline
+# command: the agents run with no-command-eval=true, which refuses anything
+# else.
+#
+# Release steps live in .buildkite/release.yml, uploaded conditionally by
+# .buildkite/upload.sh when BUILDKITE_TAG is set.
+
+agents:
+  queue: "${TOKITO_CI_QUEUE:-linux}"
+
+steps:
+  - label: ":snake: ci"
+    key: "required-ci"
+    command: .buildkite/steps/ci.sh
+    timeout_in_minutes: 30
