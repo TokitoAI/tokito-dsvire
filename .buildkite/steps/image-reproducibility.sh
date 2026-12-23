@@ -24,6 +24,7 @@ container_a="dsvire-repro-a-${suffix}"
 container_b="dsvire-repro-b-${suffix}"
 
 cleanup() {
+  upload_ci_out_evidence
   docker rm -f "$container_a" "$container_b" >/dev/null 2>&1 || true
   docker image rm "$image_a" "$image_b" >/dev/null 2>&1 || true
   rm -f dsvire-rootfs-a.tar dsvire-rootfs-b.tar

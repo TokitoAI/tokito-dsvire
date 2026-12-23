@@ -59,6 +59,20 @@ def test_full_visual_benchmark_workflow_is_manual_pinned_and_evidence_only() -> 
     assert "buildkite-agent artifact upload" in common
     release = (root / ".buildkite/steps/release-verify.sh").read_text(encoding="utf-8")
     assert "upload_artifact" in release
+    assert "upload_ci_out_evidence" in release
+    publish = (root / ".buildkite/steps/release-publish.sh").read_text(encoding="utf-8")
+    assert "docker manifest inspect" in publish
+    assert "manifest unknown" in publish
+    assert "name unknown" in publish
+    assert "--provenance=true" in publish
+    assert "--sbom=true" in publish
+    assert "--driver docker-container" in publish
+    assert "--draft" in publish
+    assert "--clobber" in publish
+    assert "--draft=false" in publish
+    assert "mint_gh_token" in publish
+    upload = (root / ".buildkite/upload.sh").read_text(encoding="utf-8")
+    assert r"^v[0-9]+\.[0-9]+\.[0-9]+$" in upload
 
 
 def test_full_corpus_query_workflow_is_manual_pinned_and_source_free() -> None:

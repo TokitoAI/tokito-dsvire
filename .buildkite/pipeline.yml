@@ -15,3 +15,6 @@ steps:
     key: "required-ci"
     command: .buildkite/steps/ci.sh
     timeout_in_minutes: 30
+    artifact_paths:
+      - "ci-out/*.json"
+      - "ci-out/*.json.sha256"

@@ -24,6 +24,7 @@ container_ci="dsvire-ci-${suffix}"
 token="ci-service-token-that-is-at-least-32-bytes"
 
 cleanup() {
+  upload_ci_out_evidence
   docker rm -f "$container_ci" "$container_a" "$container_b" >/dev/null 2>&1 || true
   docker image rm "$image_a" "$image_b" "$image_ci" >/dev/null 2>&1 || true
   rm -rf "$CI_SCRATCH"

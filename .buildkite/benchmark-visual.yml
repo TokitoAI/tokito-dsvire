@@ -12,5 +12,8 @@ steps:
   - label: ":eyes: visual benchmark (${ADAPTER})"
     command: .buildkite/steps/visual-benchmark.sh
     timeout_in_minutes: 20
+    artifact_paths:
+      - "ci-out/*.json"
+      - "ci-out/*.json.sha256"
     concurrency_group: "tokito-dsvire/visual-benchmark-${ADAPTER}"
     concurrency: 1

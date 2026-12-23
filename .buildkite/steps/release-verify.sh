@@ -21,6 +21,7 @@ container="dsvire-release-check-${suffix}"
 token="ci-service-token-that-is-at-least-32-bytes"
 
 cleanup() {
+  upload_ci_out_evidence
   docker rm -f "$container" >/dev/null 2>&1 || true
   docker image rm "$image" >/dev/null 2>&1 || true
   rm -rf "$CI_SCRATCH"

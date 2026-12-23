@@ -118,6 +118,10 @@ def test_ci_proves_image_rootfs_reproducibility_and_publishes_evidence() -> None
     assert "--inventory-out ci-out/image-rootfs-inventory.json" in step
     assert "ci-out/image-reproducibility.json" in step
     assert "upload_artifact ci-out/image-reproducibility.json" in step
+    assert "upload_ci_out_evidence" in step
+    pipeline = (ROOT / ".buildkite/pipeline.yml").read_text(encoding="utf-8")
+    assert "artifact_paths:" in pipeline
+    assert "ci-out/*.json" in pipeline
 
 
 def test_docker_context_excludes_nested_bytecode() -> None:

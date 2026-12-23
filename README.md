@@ -186,6 +186,14 @@ licenses, package construction, and known vulnerabilities. Buildkite runs the
 same gate on every CI build, then the identity, container, GHCR, and GitHub
 Release steps on a version tag.
 
+Release images are pushed with BuildKit provenance and SBOM attestations
+(`docker buildx build --provenance=true --sbom=true --push`). Those
+attestations need no GitHub OIDC. Release files ship with `SHA256SUMS`. After
+downloading a release, `sha256sum -c SHA256SUMS` only checks self-consistency:
+it proves the downloaded files match the checksums published beside them. It
+is not tamper-proofing, because anyone who can replace the release assets can
+replace `SHA256SUMS` too.
+
 ## License
 
 Apache-2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).

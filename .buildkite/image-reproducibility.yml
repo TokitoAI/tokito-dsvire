@@ -11,5 +11,7 @@ steps:
   - label: ":whale: independent image reproducibility"
     command: .buildkite/steps/image-reproducibility.sh
     timeout_in_minutes: 20
+    artifact_paths:
+      - "ci-out/*.json"
     concurrency_group: "tokito-dsvire/image-reproducibility"
     concurrency: 1

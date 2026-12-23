@@ -23,7 +23,11 @@ case "${ADAPTER:-}" in
     ;;
 esac
 
-trap 'rm -rf "$CI_SCRATCH"' EXIT
+cleanup() {
+  upload_ci_out_evidence
+  rm -rf "$CI_SCRATCH"
+}
+trap cleanup EXIT
 
 echo "--- :mag: checking dependency lock"
 uv run --no-project python scripts/check_dependency_lock.py

@@ -51,6 +51,10 @@ fi
 buildkite-agent pipeline upload .buildkite/pipeline.yml
 
 if [ -n "${BUILDKITE_TAG:-}" ]; then
+  if [[ ! "${BUILDKITE_TAG}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+    echo "BUILDKITE_TAG='${BUILDKITE_TAG}' is not vMAJOR.MINOR.PATCH; refusing to upload the release pipeline" >&2
+    exit 1
+  fi
   echo "--- :label: BUILDKITE_TAG=${BUILDKITE_TAG} — uploading release pipeline"
   buildkite-agent pipeline upload .buildkite/release.yml
 

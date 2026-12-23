@@ -15,6 +15,15 @@ def main() -> int:
     try:
         report = verify_release()
     except ReleaseVerificationError as exc:
+        if args.json_out is not None:
+            write_report(
+                {
+                    "schema_version": "dsvire.release-verification.v1",
+                    "ok": False,
+                    "error": str(exc),
+                },
+                args.json_out,
+            )
         parser.error(str(exc))
     if args.json_out is not None:
         write_report(report, args.json_out)

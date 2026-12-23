@@ -80,3 +80,15 @@ upload_artifact_if_present() {
     upload_artifact "$path"
   fi
 }
+
+# Upload whatever evidence landed in ci-out/, including after a failed gate.
+# Missing files are skipped so a trap can run on both success and failure.
+upload_ci_out_evidence() {
+  local path
+  [ -d ci-out ] || return 0
+  shopt -s nullglob
+  for path in ci-out/*.json ci-out/*.json.sha256 ci-out/*.txt ci-out/SHA256SUMS; do
+    upload_artifact_if_present "$path" || true
+  done
+  shopt -u nullglob
+}

@@ -8,6 +8,7 @@ All notable changes to DS-ViRe are recorded here. Releases use immutable
 ### CI
 
 - Move remaining GitHub Actions workflows (`ci`, `release`, `visual-benchmark`, `image-reproducibility`) onto the existing Buildkite pipeline `tokito-dsvire`. Push and pull-request builds run CI; version tags also verify and publish. On-demand `TASK` dispatch is unchanged for the corpus benchmarks and now also covers the visual benchmark and independent image reproducibility check.
+- Release publish skips a rebuild when `ghcr.io/tokitoai/tokito-dsvire:vX.Y.Z` already exists, pushes with BuildKit provenance and SBOM, and cuts the GitHub Release as a draft until assets are uploaded. `SHA256SUMS` on that release is a self-consistency check only.
 
 ### Dependency audit fixes
 
