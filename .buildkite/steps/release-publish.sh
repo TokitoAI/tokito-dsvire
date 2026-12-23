@@ -72,7 +72,7 @@ reuse_published=0
 if inspect_err="$(docker manifest inspect "${REPO_IMAGE}:${version}" 2>&1 >/dev/null)"; then
   echo "--- ${REPO_IMAGE}:${version} already exists; skipping rebuild and push"
   reuse_published=1
-elif ! grep -qiE 'manifest unknown|name unknown|no such manifest|not found' <<<"$inspect_err"; then
+elif ! grep -qiE 'manifest unknown|name unknown|no such manifest' <<<"$inspect_err"; then
   echo "could not inspect ${REPO_IMAGE}:${version}: ${inspect_err}" >&2
   exit 1
 fi
