@@ -67,12 +67,31 @@ def test_full_visual_benchmark_workflow_is_manual_pinned_and_evidence_only() -> 
     assert "--provenance=true" in publish
     assert "--sbom=true" in publish
     assert "--driver docker-container" in publish
+    assert "docker buildx create --name" in publish
+    assert "--driver docker-container --use" not in publish
+    assert "isDraft" in publish
+    assert "already published" in publish
     assert "--draft" in publish
     assert "--clobber" in publish
     assert "--draft=false" in publish
     assert "mint_gh_token" in publish
+    assert "missing release-verification.json" in publish
+    assert "missing identity-eval.json" in publish
+    assert 'artifact download "ci-out/release-verification.json" .' in publish
+    assert 'artifact download "ci-out/identity-eval.json" .' in publish
+    assert (
+        'artifact download "ci-out/release-verification.json" . >/dev/null 2>&1 || true'
+        not in publish
+    )
     upload = (root / ".buildkite/upload.sh").read_text(encoding="utf-8")
     assert r"^v[0-9]+\.[0-9]+\.[0-9]+$" in upload
+    tag_check = upload.index("refusing to upload any pipeline")
+    first_upload = min(
+        upload.index(line)
+        for line in upload.splitlines()
+        if line.lstrip().startswith("buildkite-agent pipeline upload")
+    )
+    assert tag_check < first_upload
 
 
 def test_full_corpus_query_workflow_is_manual_pinned_and_source_free() -> None:

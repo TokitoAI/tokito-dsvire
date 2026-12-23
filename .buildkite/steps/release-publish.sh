@@ -79,8 +79,16 @@ fi
 
 mkdir -p ci-out
 if command -v buildkite-agent >/dev/null 2>&1; then
-  buildkite-agent artifact download "ci-out/release-verification.json" . >/dev/null 2>&1 || true
-  buildkite-agent artifact download "ci-out/identity-eval.json" . >/dev/null 2>&1 || true
+  buildkite-agent artifact download "ci-out/release-verification.json" .
+  buildkite-agent artifact download "ci-out/identity-eval.json" .
+fi
+if [ ! -f ci-out/release-verification.json ]; then
+  echo "missing release-verification.json; refusing to publish without release verification evidence" >&2
+  exit 1
+fi
+if [ ! -f ci-out/identity-eval.json ]; then
+  echo "missing identity-eval.json; refusing to publish without identity evaluation evidence" >&2
+  exit 1
 fi
 
 if [ "$reuse_published" != 1 ]; then
@@ -88,7 +96,10 @@ if [ "$reuse_published" != 1 ]; then
   # builder can, and needs no GitHub OIDC.
   BUILDX_BUILDER="tokito-dsvire-release-${BUILDKITE_BUILD_NUMBER:-local}-${BUILDKITE_RETRY_COUNT:-0}"
   docker buildx rm "$BUILDX_BUILDER" >/dev/null 2>&1 || true
-  docker buildx create --name "$BUILDX_BUILDER" --driver docker-container --use >/dev/null
+  # Do not pass --use: that would change the shared agent's default builder,
+  # and a concurrent plain `docker build` would then run in docker-container
+  # and never load its image. The build already names --builder.
+  docker buildx create --name "$BUILDX_BUILDER" --driver docker-container >/dev/null
 
   echo "--- :whale: push ${REPO_IMAGE}:${version} with provenance and SBOM"
   docker buildx build \
@@ -110,17 +121,20 @@ printf '%s\n' "${REPO_IMAGE}:${version}@${digest}" > ci-out/image-digest.txt
 echo "--- :lock: hashing release assets"
 (
   cd ci-out
-  files=(image-digest.txt)
-  [ -f release-verification.json ] && files+=(release-verification.json)
-  [ -f identity-eval.json ] && files+=(identity-eval.json)
-  sha256sum "${files[@]}" > SHA256SUMS
+  sha256sum image-digest.txt release-verification.json identity-eval.json > SHA256SUMS
 )
 
 echo "--- :github: create the GitHub Release"
 # Re-mint: the App token lasts one hour.
 mint_gh_token
 if gh release view "$version" --repo "$REPO_GH" >/dev/null 2>&1; then
-  echo "release $version already exists, uploading assets"
+  is_draft="$(gh release view "$version" --repo "$REPO_GH" --json isDraft --jq .isDraft)"
+  if [ "$is_draft" != "true" ]; then
+    echo "release $version is already published; skipping asset upload and draft edit"
+    echo "--- ${version} already published"
+    exit 0
+  fi
+  echo "release $version exists as a draft, uploading assets"
 else
   gh release create "$version" \
     --repo "$REPO_GH" \
@@ -130,11 +144,11 @@ else
     --draft
 fi
 
-assets=(ci-out/image-digest.txt ci-out/SHA256SUMS)
-[ -f ci-out/release-verification.json ] && assets+=(ci-out/release-verification.json)
-[ -f ci-out/identity-eval.json ] && assets+=(ci-out/identity-eval.json)
 gh release upload "$version" \
-  "${assets[@]}" \
+  ci-out/image-digest.txt \
+  ci-out/SHA256SUMS \
+  ci-out/release-verification.json \
+  ci-out/identity-eval.json \
   --repo "$REPO_GH" \
   --clobber
 
