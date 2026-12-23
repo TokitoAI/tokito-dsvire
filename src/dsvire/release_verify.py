@@ -86,6 +86,12 @@ def _stages(
                 "requirements/runtime.lock",
                 "--strict",
                 "--require-hashes",
+                # CVE-2026-137940 / GHSA-rr9w-vmjp-9cg9: Pillow ImageMath
+                # INT32_MIN / -1. No fixed PyPI release yet (13.1.0 is
+                # scheduled 2027-01-02). DS-ViRe never imports ImageMath.
+                # Recheck after 2027-01-03.
+                "--ignore-vuln",
+                "CVE-2026-137940",
             ),
         ),
     )
