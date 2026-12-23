@@ -5,6 +5,11 @@ All notable changes to DS-ViRe are recorded here. Releases use immutable
 
 ## Unreleased
 
+### CI
+
+- Move remaining GitHub Actions workflows (`ci`, `release`, `visual-benchmark`, `image-reproducibility`) onto the existing Buildkite pipeline `tokito-dsvire`. Push and pull-request builds run CI; version tags also verify and publish. On-demand `TASK` dispatch is unchanged for the corpus benchmarks and now also covers the visual benchmark and independent image reproducibility check.
+- Release publish skips a rebuild when `ghcr.io/tokitoai/tokito-dsvire:vX.Y.Z` already exists, pushes with BuildKit provenance and SBOM, and cuts the GitHub Release as a draft until assets are uploaded. `SHA256SUMS` on that release is a self-consistency check only.
+
 ### Dependency audit fixes
 
 - Upgrade pillow 13.0.0, pypdf 6.21.4, filelock 4.3.2, urllib3 2.8.0, certifi 2026.11.20, setuptools 84.2.1 (test extra) and pin `transformers==5.17.0` (fixes PYSEC-2026-4174) so the required `pip-audit` step passes. No audit step, ignore or test is removed.

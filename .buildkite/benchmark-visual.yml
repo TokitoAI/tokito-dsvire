@@ -1,0 +1,19 @@
+# Visual comparator benchmark — Buildkite equivalent of
+# .github/workflows/visual-benchmark.yml (workflow_dispatch with adapter choice).
+#
+# Uploaded only when a build is started with TASK=visual-benchmark and
+# ADAPTER set to one of: text-layout, rapidocr, openclip (validated in
+# .buildkite/upload.sh and .buildkite/steps/visual-benchmark.sh).
+
+agents:
+  queue: "${TOKITO_CI_QUEUE:-linux}"
+
+steps:
+  - label: ":eyes: visual benchmark (${ADAPTER})"
+    command: .buildkite/steps/visual-benchmark.sh
+    timeout_in_minutes: 20
+    artifact_paths:
+      - "ci-out/*.json"
+      - "ci-out/*.json.sha256"
+    concurrency_group: "tokito-dsvire/visual-benchmark-${ADAPTER}"
+    concurrency: 1

@@ -4,7 +4,6 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).parents[1]
-SETUP_UV = "astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78"
 
 
 def test_universal_lock_covers_every_supported_environment() -> None:
@@ -66,36 +65,32 @@ def test_every_python_workflow_enforces_the_same_frozen_lock() -> None:
     # self-hosted `tokito-vps` runner they required is decommissioned; the
     # equivalent frozen-lock assertions for them now live in
     # test_buildkite_benchmark_scripts_enforce_the_same_frozen_lock, below.
-    for name in [
-        "ci.yml",
-        "release.yml",
-        "visual-benchmark.yml",
-    ]:
-        workflow = (ROOT / ".github/workflows" / name).read_text(encoding="utf-8")
-        assert SETUP_UV in workflow
-        assert "version: '0.12.3'" in workflow
-        assert "uv sync --locked" in workflow
-        assert "uv run --frozen --no-sync" in workflow
-        assert "pip install -e" not in workflow
-        if name == "visual-benchmark.yml":
-            assert "python scripts/check_dependency_lock.py" in workflow
+    # ci.yml, release.yml, and visual-benchmark.yml moved to Buildkite too.
+    common = (ROOT / ".buildkite/steps/ci-common.sh").read_text(encoding="utf-8")
+    assert 'want="0.12.3"' in common
+    assert "require_uv_version() {" in common
+
+    for name in ["ci.sh", "release-verify.sh", "visual-benchmark.sh"]:
+        step = (ROOT / ".buildkite/steps" / name).read_text(encoding="utf-8")
+        assert "require_uv_version" in step
+        assert "uv sync --locked" in step
+        assert "uv run --frozen --no-sync" in step
+        assert "pip install -e" not in step
+        if name == "visual-benchmark.sh":
+            assert "python scripts/check_dependency_lock.py" in step
         else:
-            assert "python scripts/verify_release.py" in workflow
-            assert "Container robustness corpus" in workflow
-            assert "scripts/evaluate_robustness.py" in workflow
-            assert "Container runtime license audit" in workflow
-            assert "scripts/audit_runtime_licenses.py" in workflow
-    release = (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
+            assert "python scripts/verify_release.py" in step
+            assert "scripts/evaluate_robustness.py" in step
+            assert "scripts/audit_runtime_licenses.py" in step
+    release = (ROOT / ".buildkite/steps/release-verify.sh").read_text(encoding="utf-8")
     assert release.count("--require-release-ready") == 2
 
 
 def test_buildkite_benchmark_scripts_enforce_the_same_frozen_lock() -> None:
-    # The Buildkite half of the property the loop above checks for the
-    # remaining GitHub Actions workflows. query-ranking-benchmark.yml and
-    # openclip-query-benchmark.yml are gone; .buildkite/steps/query-ranking.sh
-    # and .buildkite/steps/openclip-query.sh are what runs in their place, and
-    # they need to keep installing from the same frozen lock just as much as
-    # anything still on GitHub Actions does.
+    # The Buildkite half of the property the loop above checks. query-ranking
+    # and openclip-query run from .buildkite/steps/query-ranking.sh and
+    # .buildkite/steps/openclip-query.sh, and they need to keep installing
+    # from the same frozen lock.
     #
     # Buildkite has no setup-uv action to carry SETUP_UV's version pin, so the
     # pin lives in common.sh's require_uv_version instead. Assert it is
@@ -116,12 +111,17 @@ def test_buildkite_benchmark_scripts_enforce_the_same_frozen_lock() -> None:
 
 
 def test_ci_proves_image_rootfs_reproducibility_and_publishes_evidence() -> None:
-    workflow = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
-    assert workflow.count("docker build --pull --no-cache") == 2
-    assert workflow.count("docker export --output") == 2
-    assert "scripts/compare_image_rootfs.py" in workflow
-    assert "--inventory-out image-rootfs-inventory.json" in workflow
-    assert "image-reproducibility-${{ github.sha }}" in workflow
+    step = (ROOT / ".buildkite/steps/ci.sh").read_text(encoding="utf-8")
+    assert step.count("docker build --pull --no-cache") == 2
+    assert step.count("docker export --output") == 2
+    assert "scripts/compare_image_rootfs.py" in step
+    assert "--inventory-out ci-out/image-rootfs-inventory.json" in step
+    assert "ci-out/image-reproducibility.json" in step
+    assert "upload_artifact ci-out/image-reproducibility.json" in step
+    assert "upload_ci_out_evidence" in step
+    pipeline = (ROOT / ".buildkite/pipeline.yml").read_text(encoding="utf-8")
+    assert "artifact_paths:" in pipeline
+    assert "ci-out/*.json" in pipeline
 
 
 def test_docker_context_excludes_nested_bytecode() -> None:
@@ -131,30 +131,23 @@ def test_docker_context_excludes_nested_bytecode() -> None:
 
 
 def test_independent_builder_workflow_is_scheduled_attested_bounded_and_cleans_resources() -> None:
-    workflow = (ROOT / ".github/workflows/image-reproducibility.yml").read_text(encoding="utf-8")
-    assert "workflow_dispatch:" in workflow
-    assert "schedule:" in workflow
-    assert "cron: '17 3 * * 1'" in workflow
-    assert "contents: read" in workflow
-    assert "id-token: write" in workflow
-    assert "attestations: write" in workflow
-    # Runs GitHub-hosted. This used to require the `tokito-vps` self-hosted
-    # runner, which is being decommissioned. Nothing in the job needs it: it
-    # only builds the image twice and diffs the root filesystems, and a hosted
-    # runner is a *cleaner* room for that than a long-lived box — every run gets
-    # a fresh machine, on top of the --pull --no-cache asserted below.
-    #
-    # What the self-hosted runner did buy was building on infrastructure
-    # distinct from release.yml's. That is now the same class of machine, so
-    # "independent" here means independent of the released artifact, not of the
-    # infrastructure that produced it.
-    assert "runs-on: ubuntu-latest" in workflow
-    assert workflow.count("docker build --pull --no-cache") == 2
-    assert "GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT" in workflow
-    assert "if: always()" in workflow
-    assert "docker image rm" in workflow
-    assert "retention-days: 90" in workflow
-    assert "if-no-files-found: error" in workflow
-    assert "actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8" in workflow
-    assert "subject-digest: sha256:${{ steps.evidence.outputs.artifact-digest }}" in workflow
-    assert "--inventory-out image-rootfs-inventory.json" in workflow
+    # Independent image reproducibility moved off GitHub Actions to Buildkite.
+    # The weekly cron is a Buildkite scheduled build with
+    # TASK=image-reproducibility (`17 3 * * 1` UTC), not a workflow `on:`
+    # block. GitHub's attest-build-provenance action has no equivalent on the
+    # Linux agent; the JSON evidence is still produced and uploaded.
+    upload = (ROOT / ".buildkite/upload.sh").read_text(encoding="utf-8")
+    assert "image-reproducibility)" in upload
+    pipeline = (ROOT / ".buildkite/image-reproducibility.yml").read_text(encoding="utf-8")
+    assert "timeout_in_minutes: 20" in pipeline
+    assert "concurrency: 1" in pipeline
+    assert 'queue: "${TOKITO_CI_QUEUE:-linux}"' in pipeline
+    assert "17 3 * * 1" in pipeline
+    step = (ROOT / ".buildkite/steps/image-reproducibility.sh").read_text(encoding="utf-8")
+    assert step.count("docker build --pull --no-cache") == 2
+    assert "BUILDKITE_BUILD_ID" in step
+    assert "docker image rm" in step
+    assert "upload_artifact ci-out/image-reproducibility.json" in step
+    assert "upload_artifact ci-out/image-rootfs-inventory.json" in step
+    assert "--inventory-out ci-out/image-rootfs-inventory.json" in step
+    assert "attest-build-provenance" in step

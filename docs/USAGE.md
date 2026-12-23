@@ -14,7 +14,7 @@ uv run --frozen --no-sync pytest
 ```
 
 `uv.lock` is the universal development graph. `requirements/runtime.lock` is
-the hash-pinned container export. CI rejects drift between them.
+the hash-pinned container export. Buildkite CI rejects drift between them.
 
 When intentionally changing dependencies:
 
