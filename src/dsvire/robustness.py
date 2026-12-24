@@ -148,17 +148,19 @@ def _encrypted() -> bytes:
     reader = PdfReader(io.BytesIO(_born_digital()), strict=True)
     writer = PdfWriter()
     writer.append_pages_from_reader(reader)
-    # pypdf deliberately gives newly encrypted files random/time-derived IDs.
-    # Set a fixed valid identifier before encryption so this generated corpus
-    # is byte-reproducible across runs and platforms.
+    # pypdf deliberately gives newly encrypted files random identifiers.
+    # Pin both trailer IDs so this generated corpus stays byte-reproducible.
+    # pypdf 7 renamed PdfWriter._ID to _file_identifiers and rewrites the
+    # second identifier during encrypt(), so restore the pair afterwards.
     fixed_id = ByteStringObject(hashlib.sha256(b"dsvire-robustness-encrypted-v1").digest()[:16])
-    writer._ID = ArrayObject((fixed_id, fixed_id))
+    writer._file_identifiers = ArrayObject((fixed_id, fixed_id))
     writer.encrypt(
         "corpus-user",
         "corpus-owner",
         algorithm="RC4-128",
         permissions_flag=UserAccessPermissions(0),
     )
+    writer._file_identifiers = ArrayObject((fixed_id, fixed_id))
     output = io.BytesIO()
     writer.write(output)
     return output.getvalue()

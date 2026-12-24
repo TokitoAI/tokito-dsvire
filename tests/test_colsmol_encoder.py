@@ -129,18 +129,18 @@ def test_runtime_accepts_official_local_build_suffix() -> None:
         "MIT",
         (),
         {
-            "transformers": "5.17.0",
+            "transformers": "5.25.0",
             "peft": "0.19.0",
-            "huggingface_hub": "1.5.0",
+            "huggingface_hub": "2.8.0",
             "torch": "2.13.0",
             "torchvision": "0.28.0",
         },
         "a" * 64,
     )
     versions = {
-        "transformers": "5.17.0",
+        "transformers": "5.25.0",
         "peft": "0.19.0",
-        "huggingface-hub": "1.5.0",
+        "huggingface-hub": "2.8.0",
         "torch": "2.13.0+cu130",
         "torchvision": "0.28.0+cu130",
     }

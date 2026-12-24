@@ -11,6 +11,7 @@ annotated-types==0.8.0
 anyio==4.14.2
     # via
     #   httpx
+    #   httpx2
     #   starlette
     #   watchfiles
 async-timeout==5.0.1 ; python_full_version < '3.11.3'
@@ -28,7 +29,9 @@ certifi==2026.11.20
     #   httpcore
     #   httpx
 click==8.4.2
-    # via uvicorn
+    # via
+    #   huggingface-hub
+    #   uvicorn
 colorama==0.4.6 ; sys_platform == 'win32'
     # via
     #   click
@@ -56,24 +59,30 @@ grpcio==1.83.0
 h11==0.16.0
     # via
     #   httpcore
+    #   httpcore2
     #   uvicorn
 h2==4.4.1
     # via httpx
-hf-xet==1.6.0 ; platform_machine == 'AMD64' or platform_machine == 'aarch64' or platform_machine == 'amd64' or platform_machine == 'arm64' or platform_machine == 'x86_64'
+hf-xet==1.8.2 ; platform_machine == 'AMD64' or platform_machine == 'ARM64' or platform_machine == 'aarch64' or platform_machine == 'amd64' or platform_machine == 'arm64' or platform_machine == 'x86_64'
     # via huggingface-hub
 hpack==4.2.0
     # via h2
 httpcore==1.0.9
     # via httpx
+httpcore2==2.18.1 ; sys_platform != 'emscripten'
+    # via httpx2
 httptools==0.8.0
     # via uvicorn
 httpx==0.28.1
-    # via
-    #   huggingface-hub
-    #   qdrant-client
-huggingface-hub==1.5.0
+    # via qdrant-client
+httpx2==2.18.1
+    # via huggingface-hub
+httpx2-jsfetch==1.0 ; python_full_version >= '3.12' and sys_platform == 'emscripten'
+    # via httpx2
+huggingface-hub==2.8.0
     # via
     #   accelerate
+    #   kernels
     #   peft
     #   tokenizers
     #   tokito-dsvire
@@ -84,12 +93,15 @@ idna==3.18
     # via
     #   anyio
     #   httpx
+    #   httpx2
 jinja2==3.1.6
     # via torch
 jmespath==1.1.0
     # via
     #   boto3
     #   botocore
+kernels==0.19.3
+    # via transformers
 markdown-it-py==4.2.0
     # via rich
 markupsafe==3.0.3
@@ -152,6 +164,7 @@ packaging==26.3
     # via
     #   accelerate
     #   huggingface-hub
+    #   kernels
     #   peft
     #   transformers
 peft==0.19.0
@@ -176,7 +189,7 @@ pydantic-core==2.46.4
     # via pydantic
 pygments==2.20.0
     # via rich
-pypdf==6.21.4
+pypdf==7.4.2
     # via tokito-dsvire
 pypdfium2==5.12.1
     # via tokito-dsvire
@@ -192,6 +205,7 @@ pyyaml==6.0.3
     # via
     #   accelerate
     #   huggingface-hub
+    #   kernels
     #   peft
     #   transformers
     #   uvicorn
@@ -222,6 +236,8 @@ sympy==1.14.0
     # via torch
 tokenizers==0.23.3
     # via transformers
+tomlkit==0.15.1
+    # via kernels
 torch==2.13.0
     # via
     #   accelerate
@@ -235,21 +251,24 @@ tqdm==4.70.0
     #   huggingface-hub
     #   peft
     #   transformers
-transformers==5.17.0
+transformers==5.25.0
     # via
     #   peft
     #   tokito-dsvire
 triton==3.7.1 ; python_full_version < '3.15' and sys_platform == 'linux'
     # via torch
-typer==0.27.1
+truststore==0.10.5 ; sys_platform != 'emscripten'
     # via
-    #   huggingface-hub
-    #   transformers
+    #   httpcore2
+    #   httpx2
+typer==0.27.1
+    # via transformers
 typing-extensions==4.16.0
     # via
     #   anyio
     #   fastapi
     #   grpcio
+    #   httpx2
     #   huggingface-hub
     #   pydantic
     #   pydantic-core

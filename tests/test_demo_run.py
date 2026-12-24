@@ -51,7 +51,7 @@ def test_config_from_env_overrides() -> None:
 
 
 def test_sync_requires_both_database_paths() -> None:
-    cfg = demo_run.Config.from_env({"TOKITO_MCP_PACK_CMD": "python3"})
+    cfg = demo_run.Config.from_env({"TOKITO_MCP_PACK_CMD": Path(sys.executable).name})
     with pytest.raises(demo_run.StageError) as ei:
         demo_run.stage_sync(cfg)
     assert "TOKITO_MCP_DB" in str(ei.value)
@@ -69,7 +69,7 @@ def test_require_tool_empty_raises() -> None:
 
 
 def test_require_tool_resolves_present_binary() -> None:
-    demo_run._require_tool("python3")  # must not raise
+    demo_run._require_tool(Path(sys.executable).name)  # must not raise
 
 
 def test_run_missing_fixture_returns_2(tmp_path: Path, capsys: pytest.CaptureFixture) -> None:
