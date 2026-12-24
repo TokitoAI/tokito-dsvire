@@ -157,6 +157,8 @@ live roadmap.
 - [Contracts](docs/CONTRACTS.md) — versioned machine-facing schemas
 - [Evaluation](evaluation/README.md) — corpus, benchmark, and leakage policy
 - [Training datasets](datasets/README.md) — provenance manifests, data card, and contribution workflow
+- [Research and product readiness](docs/PROJECT_READINESS.md) — current tasks, data-use decisions, blockers, and AWS-credit gates
+- [Website workspace](website/README.md) — scope and frontend plan for `dsvire.tokito.dev`
 - [Project status](docs/STATUS.md) — implemented surface and honest remaining gates
 - [Contributing](CONTRIBUTING.md) and [security policy](SECURITY.md)
 
