@@ -43,11 +43,14 @@ uv run --frozen --no-sync pytest -q \
   tests/test_colsmol_encoder.py tests/test_hybrid_query.py
 
 echo "--- :closed_lock_with_key: auditing frozen ColSmol indexing profile"
+# CVE-2026-137940 (Pillow 13.0.0) has no fixed PyPI release yet (13.1.0 scheduled
+# 2027-01-02); recheck after 2027-01-03 once Pillow publishes the patch.
 uv run --frozen --no-sync pip-audit \
   --requirement requirements/colsmol.lock \
   --no-deps --disable-pip --strict \
   --ignore-vuln PYSEC-2026-3804 \
-  --ignore-vuln PYSEC-2026-3929
+  --ignore-vuln PYSEC-2026-3929 \
+  --ignore-vuln CVE-2026-137940
 
 echo "--- :white_check_mark: running release-wide verification"
 uv run --frozen --no-sync python scripts/verify_release.py \
