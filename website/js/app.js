@@ -47,17 +47,18 @@ function closeNavigation() {
   navToggle?.setAttribute("aria-expanded", "false");
   navToggle?.setAttribute("aria-label", "Open navigation");
   primaryNav?.classList.remove("is-open");
-  header?.classList.remove("is-nav-open");
 }
-navToggle?.addEventListener("click", () => {
+navToggle?.addEventListener("click", (event) => {
   const isOpen = navToggle.getAttribute("aria-expanded") === "true";
   navToggle.setAttribute("aria-expanded", String(!isOpen));
   navToggle.setAttribute("aria-label", isOpen ? "Open navigation" : "Close navigation");
   primaryNav?.classList.toggle("is-open", !isOpen);
-  header?.classList.toggle("is-nav-open", !isOpen);
-  if (!isOpen) primaryNav?.querySelector("a")?.focus({ preventScroll: true });
+  if (!isOpen && event.detail === 0) primaryNav?.querySelector("a")?.focus({ preventScroll: true });
 });
 header?.querySelectorAll("a").forEach((link) => link.addEventListener("click", closeNavigation));
+document.addEventListener("click", (event) => {
+  if (!header?.contains(event.target)) closeNavigation();
+});
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && primaryNav?.classList.contains("is-open")) {
     closeNavigation();
