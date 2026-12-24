@@ -1,100 +1,203 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Find pin diagrams, pin tables, and package drawings in semiconductor datasheets with DS-ViRe.">
-  <title>DS-ViRe — Datasheet evidence</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Figure-level visual retrieval for semiconductor datasheets. Trace pin diagrams, pin tables, and package drawings back to exact revisions and bounding boxes.">
+  <meta name="theme-color" content="#070a10">
+  <title>DS-ViRe — Datasheet evidence for hardware engineering</title>
+  <link rel="icon" type="image/svg+xml" href="assets/tokito-mark.svg">
   <link rel="stylesheet" href="styles/site.css">
+  <script type="module" src="js/app.js"></script>
   <script type="module" src="js/load-walkthrough.js"></script>
 </head>
 <body>
+  <div class="ambient" aria-hidden="true"></div>
   <a class="skip-link" href="#main">Skip to content</a>
-  <header class="masthead">
-    <div class="shell bar">
-      <a class="wordmark" href="./" aria-label="DS-ViRe home">
-        <span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-        DS-ViRe
-      </a>
-      <nav aria-label="Main">
-        <a href="#workflow">Workflow</a>
-        <a href="#surfaces">Architecture</a>
-        <a href="https://github.com/TokitoAI/tokito-dsvire/blob/main/docs/USAGE.md">Docs</a>
-        <a class="nav-outline" href="https://github.com/TokitoAI/tokito-dsvire">GitHub</a>
-      </nav>
+
+  <header class="site-header" data-header>
+    <a class="brand" href="#top" aria-label="DS-ViRe home">
+      <img src="assets/tokito-mark.svg" alt="" width="22" height="24">
+      <span>DS-ViRe</span>
+    </a>
+    <nav class="nav-links" id="primary-nav" aria-label="Primary">
+      <a href="#bench">Evidence bench</a>
+      <a href="#pipeline">Pipeline</a>
+      <a href="#benchmarks">Benchmarks</a>
+      <a href="#walkthrough">TokitoUI</a>
+      <a href="#boundaries">Architecture</a>
+    </nav>
+    <div class="header-actions">
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch theme">
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+      <button class="icon-btn nav-toggle" type="button" data-nav-toggle aria-label="Open navigation" aria-controls="primary-nav" aria-expanded="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+      <a class="btn btn-sm" href="https://github.com/TokitoAI/tokito-dsvire">GitHub</a>
     </div>
   </header>
 
-  <main id="main" class="shell">
-    <section class="hero" aria-labelledby="headline">
-      <div class="hero-copy">
-        <div class="status-badge">
-          <span class="status-dot amber" aria-hidden="true"></span>
-          <span>Research &amp; preview · publication gated</span>
-        </div>
-        <h1 id="headline">Find the right figure <span>in a datasheet.</span></h1>
-        <p>Retrieve pin diagrams, pin tables, and package drawings. Trace each result back to the exact component, document revision, and page.</p>
-        <div class="actions">
-          <a class="action" href="#workflow">Explore the workflow</a>
-          <a class="text-link" href="https://github.com/TokitoAI/tokito-dsvire/blob/main/docs/USAGE.md">Read the docs <span aria-hidden="true">↗</span></a>
+  <main id="main">
+    <section id="top" class="hero wrap" aria-labelledby="hero-title">
+      <div class="hero-enter">
+        <h1 id="hero-title">Datasheet evidence you can trace <span class="accent">to the pixel.</span></h1>
+      </div>
+      <div class="hero-side hero-enter-2">
+        <p class="lede">Find the pinout, pin table, and package evidence for a component. Keep every result tied to its part identity, datasheet revision, and page region.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#bench">Explore evidence bench</a>
+          <a class="btn" href="https://github.com/TokitoAI/tokito-dsvire/blob/main/docs/CONTRACTS.md">Contracts</a>
         </div>
       </div>
-      <aside class="provenance" aria-labelledby="evidence-fields">
-        <div class="panel-heading">
-          <span class="status-dot" aria-hidden="true"></span>
-          <h2 id="evidence-fields">What each result includes</h2>
-        </div>
-        <dl>
-          <div><dt>Component</dt><dd>Manufacturer, part number, package</dd></div>
-          <div><dt>Source</dt><dd>Document revision and SHA-256 hash</dd></div>
-          <div><dt>Region</dt><dd>Page and normalized bounding box</dd></div>
-          <div><dt>Review</dt><dd>Verification method and gate status</dd></div>
-        </dl>
-      </aside>
     </section>
 
-    <section id="workflow" class="workflow" aria-labelledby="workflow-title">
-      <div class="workflow-copy">
-        <h2 id="workflow-title">From part number to evidence</h2>
-        <ol>
-          <li>Identify the manufacturer, part number, and package.</li>
-          <li>Find the diagram and table for the requested view.</li>
-          <li>Review the source evidence before generating a symbol.</li>
+    <section id="bench" class="bench-section wrap" aria-label="Interactive evidence bench">
+      <div class="bench" data-reveal>
+        <p class="demo-notice" role="note">Illustration · no PDF loaded · not evaluated</p>
+        <div class="bench-toolbar">
+          <div class="parts-row" id="bench-parts" role="group" aria-label="Sample datasheet cases"></div>
+          <div class="bench-toolbar-actions">
+            <button class="btn btn-sm btn-ghost" type="button" id="bench-rerun">↻ Replay local sample</button>
+          </div>
+        </div>
+
+        <div id="bench-skeleton" class="bench-skeleton" hidden aria-live="polite" aria-label="Loading evidence preview">
+          <div class="skel-pane">
+            <div class="skel skel-line short"></div>
+            <div class="skel skel-canvas"></div>
+            <div class="skel skel-line med"></div>
+          </div>
+          <div class="skel-pane">
+            <div class="skel skel-line med"></div>
+            <div class="skel skel-code"></div>
+          </div>
+        </div>
+
+        <div id="bench-body" class="bench-body">
+          <div class="preview-pane">
+            <div class="layer-bar">
+              <div class="layer-pills" role="group" aria-label="Toggle region layers">
+                <button class="layer-pill" type="button" data-layer="pinout" aria-pressed="true">pinout</button>
+                <button class="layer-pill" type="button" data-layer="table" aria-pressed="true">table</button>
+                <button class="layer-pill" type="button" data-layer="package" aria-pressed="true">package</button>
+              </div>
+            </div>
+            <div class="svg-frame">
+              <svg id="page-svg" role="group" aria-label="Illustrative datasheet page with selectable evidence regions"></svg>
+            </div>
+            <div class="region-detail" id="region-detail" aria-live="polite"></div>
+          </div>
+
+          <div class="inspector-pane">
+            <div class="inspector-head">
+              <h3>Evidence record</h3>
+              <button class="btn btn-sm btn-ghost" type="button" id="copy-json">Copy JSON</button>
+            </div>
+            <pre class="json-scroll" id="json-panel-evidence" aria-label="Illustrative evidence record" tabindex="0"></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="pipeline" class="section wrap" aria-labelledby="pipeline-title">
+      <div class="section-head" data-reveal>
+        <div>
+          <h2 id="pipeline-title">The evidence pipeline</h2>
+        </div>
+      </div>
+      <div class="pipeline-grid" id="pipeline-stages" data-reveal></div>
+      <article class="stage-detail" id="pipeline-detail" aria-live="polite" data-reveal></article>
+    </section>
+
+    <section id="benchmarks" class="section wrap" aria-labelledby="benchmarks-title">
+      <div class="section-head" data-reveal>
+        <div>
+          <h2 id="benchmarks-title">Retrieval results</h2>
+          <p class="section-sub">Measured on frozen splits. Held-out coverage is below the release floor.</p>
+        </div>
+        <a class="btn btn-sm" href="https://github.com/TokitoAI/tokito-dsvire/blob/main/evaluation/README.md">Evaluation policy</a>
+      </div>
+      <div class="bench-grid" id="benchmark-cards" data-reveal></div>
+      <p class="benchmark-note" data-reveal>40 component families · 279 annotated regions · 30 development / 5 calibration / 5 held out. <a href="https://github.com/TokitoAI/tokito-dsvire/blob/main/evaluation/README.md">View evaluation details</a>.</p>
+    </section>
+
+    <section id="walkthrough" class="section wrap" aria-labelledby="walkthrough-title">
+      <div class="section-head" data-reveal>
+        <div>
+          <h2 id="walkthrough-title">From part to evidence</h2>
+        </div>
+      </div>
+      <div class="wasm-grid" data-reveal>
+        <ol class="steps-list">
+          <li>
+            <span class="step-num">01</span>
+            <div><strong>Identify</strong><span>Match manufacturer, exact part number, and package.</span></div>
+          </li>
+          <li>
+            <span class="step-num">02</span>
+            <div><strong>Retrieve</strong><span>Find pinout, pin table, and package regions with source hashes.</span></div>
+          </li>
+          <li>
+            <span class="step-num">03</span>
+            <div><strong>Review</strong><span>Escalate conflicting evidence or incomplete coverage for human review.</span></div>
+          </li>
         </ol>
-      </div>
-      <div class="demo-wrap">
-        <div class="demo">
-          <canvas id="evidence-walkthrough" aria-label="Interactive DS-ViRe workflow built with TokitoUI">
-            The accessible text version of the workflow steps is listed above.
-          </canvas>
-          <p id="walkthrough-status" hidden>The interactive walkthrough is unavailable. The workflow steps are listed above.</p>
+        <div>
+          <div class="wasm-shell">
+            <div class="wasm-head"><span>Interactive walkthrough</span></div>
+            <div class="wasm-stage">
+              <div class="wasm-skeleton" id="walkthrough-skeleton" aria-hidden="true">
+                <div class="wasm-skel-btns">
+                  <div class="skel wasm-skel-btn"></div>
+                  <div class="skel wasm-skel-btn"></div>
+                  <div class="skel wasm-skel-btn"></div>
+                </div>
+                <div class="skel skel-line short"></div>
+                <div class="skel skel-line med"></div>
+                <div class="skel skel-line"></div>
+              </div>
+              <canvas id="evidence-walkthrough" aria-label="Interactive DS-ViRe workflow built with TokitoUI">
+                The accessible text version of the workflow steps is listed beside this canvas.
+              </canvas>
+              <p id="walkthrough-status" hidden>The WebAssembly demo is unavailable. Use the numbered workflow steps beside this panel.</p>
+            </div>
+          </div>
         </div>
-        <p class="canvas-note">Interactive demo built with <code>tokito_ui</code> (egui WebAssembly). Screen readers should use the numbered steps above, because eframe 0.38 does not yet expose the canvas accessibility tree to the DOM.</p>
       </div>
     </section>
 
-    <section id="surfaces" class="surfaces" aria-labelledby="surfaces-title">
-      <h2 id="surfaces-title">Public and private boundaries</h2>
-      <div class="surface-grid">
-        <article class="surface-card">
-          <h3><span class="route-tag">/ · /docs/*</span> Public surface</h3>
-          <p>Product overview, retrieval contracts, evaluation policy, and license notices. No uploaded PDFs, tenant crops, review artifacts, or credentials ever live here.</p>
+    <section id="boundaries" class="section wrap" aria-labelledby="boundaries-title">
+      <div class="section-head" data-reveal>
+        <div>
+          <h2 id="boundaries-title">Clear product boundaries</h2>
+        </div>
+      </div>
+      <div class="boundary-grid" data-reveal>
+        <article class="boundary-card">
+          <h3>Public documentation</h3>
+          <p>Versioned contracts, evaluation results, and evidence formats.</p>
         </article>
-        <article class="surface-card">
-          <h3><span class="route-tag">/app/*</span> Planned review workspace</h3>
-          <p>Tenant-scoped upload, durable progress, evidence preview/correction, validation, deterministic ZIP download, and explicit catalog contribution tracked in issue #159.</p>
+        <article class="boundary-card">
+          <h3>Private review</h3>
+          <p>A separate authenticated workflow is planned for customer documents and review artifacts.</p>
         </article>
       </div>
     </section>
   </main>
 
-  <footer class="shell footer">
-    <span>DS-ViRe · Tokito · Apache-2.0</span>
-    <nav aria-label="Related projects">
+  <footer class="site-footer wrap">
+    <span class="footer-brand">
+      <img src="assets/tokito-mark.svg" alt="" width="18" height="20">
+      <span>DS-ViRe · Tokito · Apache-2.0</span>
+    </span>
+    <nav class="footer-links" aria-label="Related projects">
       <a href="https://tokito.dev/">Tokito</a>
       <a href="https://mcp.tokito.dev/">Tokito MCP</a>
-      <a href="https://github.com/TokitoAI/ui">TokitoUI</a>
-      <a href="https://github.com/TokitoAI/tokito-dsvire/issues/159">Issue #159</a>
+      <a href="https://ui.tokito.dev/">TokitoUI</a>
+      <a href="https://github.com/TokitoAI/tokito-dsvire/blob/main/docs/USAGE.md">Docs</a>
+      <a href="https://github.com/TokitoAI/tokito-dsvire">GitHub</a>
     </nav>
   </footer>
 </body>
