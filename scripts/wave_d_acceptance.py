@@ -63,6 +63,44 @@ def _b64url(payload: bytes) -> str:
     return base64.urlsafe_b64encode(payload).rstrip(b"=").decode("ascii")
 
 
+def prepare_acceptance_source_manifest(catalog_fixture: Path, output: Path) -> tuple[Path, Path]:
+    """Create a pinned Git checkout and tokito-mcp#160 sources.json for the fixture."""
+    source_id = "acceptance-fixture"
+    checkouts_dir = output / "checkouts"
+    checkout = checkouts_dir / source_id
+    if checkout.exists():
+        shutil.rmtree(checkout)
+    shutil.copytree(catalog_fixture, checkout)
+
+    _run(["git", "init", "--initial-branch=main"], checkout)
+    _run(["git", "config", "user.name", "DS-ViRe Acceptance"], checkout)
+    _run(["git", "config", "user.email", "acceptance@tokito.invalid"], checkout)
+    _run(["git", "add", "."], checkout)
+    _run(["git", "commit", "--no-gpg-sign", "-m", "wave-d acceptance fixture"], checkout)
+    commit = subprocess.check_output(
+        ["git", "rev-parse", "HEAD"], cwd=checkout, text=True
+    ).strip()
+
+    manifest_path = output / "sources.json"
+    manifest = {
+        "sources": [
+            {
+                "id": source_id,
+                "repository": "https://example.invalid/tokito-dsvire-acceptance-fixture",
+                "commit": commit,
+                "license": "CC-BY-SA-4.0 WITH KiCad-libraries-exception",
+                "license_exception": "Local acceptance test fixture only.",
+                "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+                "changes": "Unmodified acceptance fixture committed locally for packer test.",
+                "attribution": "Tokito DS-ViRe acceptance fixture",
+                "symbols": "",
+            }
+        ]
+    }
+    manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    return manifest_path, checkouts_dir
+
+
 def issue_acceptance_jwt(secret: str, now: int) -> str:
     header = _b64url(b'{"alg":"HS256","typ":"JWT"}')
     claims = _b64url(
@@ -222,17 +260,18 @@ def run(repos: Repositories, output: Path, report_path: Path | None = None) -> d
 
     official_db = output / "symbols.sqlite"
     catalog_fixture = repos.dsvire / "fixtures" / "acceptance" / "catalog"
+    sources_manifest, checkouts_dir = prepare_acceptance_source_manifest(catalog_fixture, output)
     stage(
         "build official catalog",
         lambda: _run(
             [
                 str(packer),
-                "--src",
-                str(catalog_fixture),
+                "--sources",
+                str(sources_manifest),
+                "--checkouts",
+                str(checkouts_dir),
                 "--out",
                 str(official_db),
-                "--source-commit",
-                "wave-d-acceptance",
             ],
             repos.mcp,
         ),
