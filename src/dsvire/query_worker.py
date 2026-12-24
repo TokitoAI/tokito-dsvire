@@ -47,11 +47,17 @@ def _read_pack(data_dir: Path, digest: Any) -> bytes:
     candidate = root / f"{digest}.json"
     flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0)
     try:
+        # Windows lacks O_NOFOLLOW. Check the entry and bind it to the opened file.
+        entry = None if hasattr(os, "O_NOFOLLOW") else candidate.lstat()
+        if entry is not None and not stat.S_ISREG(entry.st_mode):
+            raise QueryRejected("retrieval pack is unavailable")
         descriptor = os.open(candidate, flags)
     except OSError as exc:
         raise QueryRejected("retrieval pack is unavailable") from exc
     try:
         metadata = os.fstat(descriptor)
+        if entry is not None and not os.path.samestat(entry, metadata):
+            raise QueryRejected("retrieval pack is unavailable")
         if not stat.S_ISREG(metadata.st_mode) or metadata.st_size > 512 * 1024 * 1024:
             raise QueryRejected("retrieval pack exceeds its file or type limit")
         with os.fdopen(descriptor, "rb", closefd=False) as handle:
