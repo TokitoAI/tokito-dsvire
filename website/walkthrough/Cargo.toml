@@ -1,0 +1,25 @@
+[package]
+name = "dsvire_website_walkthrough"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.95"
+publish = false
+license = "Apache-2.0"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+tokito_ui = "=1.0.0"
+eframe = { version = "=0.38.1", default-features = false, features = ["glow", "default_fonts", "web_screen_reader"] }
+wasm-bindgen = "=0.2.130"
+wasm-bindgen-futures = "0.4"
+web-sys = { version = "0.3", features = ["Document", "Element", "HtmlCanvasElement", "Window"] }
+
+# Size-optimized WebAssembly profile matching TokitoAI/ui's site profile.
+[profile.site]
+inherits = "release"
+opt-level = "z"
+lto = "fat"
+codegen-units = 1
+strip = "debuginfo"
