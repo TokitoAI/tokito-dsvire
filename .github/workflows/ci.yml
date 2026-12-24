@@ -32,12 +32,15 @@ jobs:
           tests/test_model_manifest.py tests/test_acquire_model.py
           tests/test_colsmol_encoder.py tests/test_hybrid_query.py
       - name: Audit frozen ColSmol indexing profile
+        # CVE-2026-137940 (Pillow 13.0.0) has no fixed PyPI release yet (13.1.0 scheduled
+        # 2027-01-02); matches verify_release.py and should be removed after 2027-01-03.
         run: >-
           uv run --frozen --no-sync pip-audit
           --requirement requirements/colsmol.lock
           --no-deps --disable-pip --strict
           --ignore-vuln PYSEC-2026-3804
           --ignore-vuln PYSEC-2026-3929
+          --ignore-vuln CVE-2026-137940
       - name: Run release-wide verification
         run: >-
           uv run --frozen --no-sync python scripts/verify_release.py
