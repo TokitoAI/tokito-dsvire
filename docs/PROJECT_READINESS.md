@@ -13,6 +13,8 @@ the linked issues are the public work index.
 
 Start with the [VPS handoff checklist](research/dsvire-vps-handoff.md) for the
 runner, CI, benchmark assets, and the first experiments.
+See the [dataset, MCP, and API survey](research/dsvire-source-survey.md) for
+reviewed candidates, lookup options, and integration limits.
 
 ## What the research found
 
