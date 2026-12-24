@@ -47,19 +47,25 @@ function closeNavigation() {
   navToggle?.setAttribute("aria-expanded", "false");
   navToggle?.setAttribute("aria-label", "Open navigation");
   primaryNav?.classList.remove("is-open");
+  header?.classList.remove("is-nav-open");
 }
 navToggle?.addEventListener("click", () => {
   const isOpen = navToggle.getAttribute("aria-expanded") === "true";
   navToggle.setAttribute("aria-expanded", String(!isOpen));
   navToggle.setAttribute("aria-label", isOpen ? "Open navigation" : "Close navigation");
   primaryNav?.classList.toggle("is-open", !isOpen);
+  header?.classList.toggle("is-nav-open", !isOpen);
+  if (!isOpen) primaryNav?.querySelector("a")?.focus({ preventScroll: true });
 });
-primaryNav?.querySelectorAll("a").forEach((link) => link.addEventListener("click", closeNavigation));
+header?.querySelectorAll("a").forEach((link) => link.addEventListener("click", closeNavigation));
 document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape") closeNavigation();
+  if (event.key === "Escape" && primaryNav?.classList.contains("is-open")) {
+    closeNavigation();
+    navToggle?.focus();
+  }
 });
 window.addEventListener("resize", () => {
-  if (window.innerWidth > 720) closeNavigation();
+  if (window.innerWidth > 800) closeNavigation();
 });
 
 // ------------------------------------------------------------------
@@ -132,7 +138,9 @@ function selectCase(id, { instant = false } = {}) {
   if (!next) return;
   activeCase = next;
   activeRegionId = next.regions[0]?.id ?? null;
-  renderParts();
+  [...partsRow.children].forEach((button, index) => {
+    button.setAttribute("aria-pressed", String(BENCH_CASES[index].id === id));
+  });
 
   clearTimeout(loadingTimer);
   const delay = instant || prefersReduced() ? 0 : 340;
@@ -167,8 +175,7 @@ function renderSvgPage(c) {
   svgStage.append(
     el("rect", { x: 10, y: 10, width: W - 20, height: H - 20, rx: 10, class: "doc-paper" }),
     el("rect", { x: 26, y: 24, width: 150, height: 8, rx: 3, class: "doc-bar doc-bar-strong" }),
-    el("rect", { x: 380, y: 24, width: 114, height: 6, rx: 3, class: "doc-bar" }),
-    el("line", { x1: 26, y1: 42, x2: W - 26, y2: 42, class: "doc-rule" })
+    el("rect", { x: 380, y: 24, width: 114, height: 6, rx: 3, class: "doc-bar" })
   );
 
   // Subtle decorative text lines across page background
@@ -221,9 +228,9 @@ function renderSvgPage(c) {
     const py = pinRegion.bbox[1] * H;
     const pw = (pinRegion.bbox[2] - pinRegion.bbox[0]) * W;
     const ph = (pinRegion.bbox[3] - pinRegion.bbox[1]) * H;
-    const bx = px + pw * 0.28;
+    const bx = px + pw * 0.32;
     const by = py + ph * 0.24;
-    const bw = pw * 0.44;
+    const bw = pw * 0.36;
     const bh = ph * 0.56;
     svgStage.append(
       el("rect", { x: bx, y: by, width: bw, height: bh, rx: 4, class: "ic-body" }),
@@ -312,8 +319,9 @@ function renderSvgPage(c) {
     const ky = pkgRegion.bbox[1] * H + 30;
     const kw = (pkgRegion.bbox[2] - pkgRegion.bbox[0]) * W - 24;
     svgStage.append(
-      el("rect", { x: kx, y: ky, width: kw, height: 22, rx: 4, class: "pkg-row-highlight" }),
-      el("text", { x: kx + 8, y: ky + 14, class: "ic-pin-text" }, `${c.mpn} · ${c.package}`),
+      el("rect", { x: kx, y: ky, width: kw, height: 30, rx: 4, class: "pkg-row-highlight" }),
+      el("text", { x: kx + 8, y: ky + 12, class: "ic-pin-text" }, c.mpn),
+      el("text", { x: kx + 8, y: ky + 24, class: "ic-pin-text" }, c.package),
       el("rect", { x: kx, y: ky + 34, width: kw * 0.85, height: 6, rx: 2, class: "doc-bar-soft" }),
       el("rect", { x: kx, y: ky + 50, width: kw * 0.72, height: 6, rx: 2, class: "doc-bar-soft" }),
       el("rect", { x: kx, y: ky + 68, width: kw * 0.9, height: 6, rx: 2, class: "doc-bar-soft" })
@@ -329,7 +337,7 @@ function renderSvgPage(c) {
     const h = (r.bbox[3] - r.bbox[1]) * H;
     const isActive = r.id === activeRegionId;
     const tagLabel = r.label;
-    const tagWidth = Math.min(164, Math.max(80, tagLabel.length * 5.8 + 14));
+    const tagWidth = Math.min(164, Math.max(80, tagLabel.length * 7 + 14));
     const g = el("g", {
       class: `bbox bbox-${r.type}${isActive ? " is-active" : ""}`,
       tabindex: "0",
@@ -340,8 +348,8 @@ function renderSvgPage(c) {
     });
     g.append(
       el("rect", { x, y, width: w, height: h, rx: 6, class: "bbox-rect" }),
-      el("rect", { x, y: y - 18, width: tagWidth, height: 18, rx: 4, class: "bbox-tag-bg" }),
-      el("text", { x: x + 7, y: y - 5.5, class: "bbox-tag-text" }, tagLabel)
+      el("rect", { x, y: y - 15, width: tagWidth, height: 15, rx: 4, class: "bbox-tag-bg" }),
+      el("text", { x: x + 7, y: y - 4, class: "bbox-tag-text" }, tagLabel)
     );
     const selectRegion = () => {
       activeRegionId = r.id;
@@ -418,7 +426,7 @@ copyBtn?.addEventListener("click", async () => {
 });
 
 // ------------------------------------------------------------------
-// Interactive 5-stage pipeline explorer
+// Interactive pipeline explorer
 // ------------------------------------------------------------------
 const pipelineGrid = document.getElementById("pipeline-stages");
 const pipelineDetail = document.getElementById("pipeline-detail");
@@ -449,12 +457,19 @@ function renderPipeline() {
       btn.append(top, name);
       btn.addEventListener("click", () => {
         activeStageId = s.id;
-        renderPipeline();
+        for (const card of pipelineGrid.children) {
+          card.setAttribute("aria-pressed", String(card === btn));
+        }
+        renderStageDetail();
       });
       return btn;
     })
   );
 
+  renderStageDetail();
+}
+
+function renderStageDetail() {
   const stage = PIPELINE_STAGES.find((s) => s.id === activeStageId) || PIPELINE_STAGES[0];
   pipelineDetail.replaceChildren();
   const h = document.createElement("h3");
