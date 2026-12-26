@@ -19,6 +19,7 @@ from .pipeline import (
     RetrievalError,
     retrieve_symbol_evidence,
 )
+from .replacement import check_replacement
 from .symbol_compile import compile_symbol, public_candidates, write_symbol_bundle
 from .training_cli import add_training_commands, run_training_command
 from .training_corpus import TrainingCorpusError
@@ -70,6 +71,15 @@ def main() -> int:
     diff.add_argument("--mpn", required=True)
     diff.add_argument("--package", required=True)
     diff.add_argument("--out", type=Path, required=True)
+    replacement = commands.add_parser(
+        "check-replacement", help="compare pin numbers and names on two parts"
+    )
+    for side in ("original", "candidate"):
+        replacement.add_argument(f"{side}_pdf", type=Path)
+        replacement.add_argument(f"--{side}-manufacturer", required=True)
+        replacement.add_argument(f"--{side}-mpn", required=True)
+        replacement.add_argument(f"--{side}-package", required=True)
+    replacement.add_argument("--out", type=Path, required=True)
     compile_cmd = commands.add_parser(
         "compile-symbol", help="compile a schematic SVG and JSON from a datasheet PDF"
     )
@@ -132,6 +142,28 @@ def main() -> int:
                 _read_pdf(args.new_pdf),
                 DatasheetIdentity(
                     args.manufacturer.strip(), args.mpn.strip(), args.package.strip()
+                ),
+                args.out,
+            )
+        except (OSError, RetrievalError) as exc:
+            parser.error(str(exc))
+        print(json.dumps({"verdict": report["verdict"], "report": str(args.out / "report.html")}))
+        return 0
+
+    if args.command == "check-replacement":
+        try:
+            report = check_replacement(
+                _read_pdf(args.original_pdf),
+                _read_pdf(args.candidate_pdf),
+                DatasheetIdentity(
+                    args.original_manufacturer.strip(),
+                    args.original_mpn.strip(),
+                    args.original_package.strip(),
+                ),
+                DatasheetIdentity(
+                    args.candidate_manufacturer.strip(),
+                    args.candidate_mpn.strip(),
+                    args.candidate_package.strip(),
                 ),
                 args.out,
             )

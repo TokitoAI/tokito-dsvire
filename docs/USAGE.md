@@ -95,6 +95,29 @@ exact part and package. The reading rules and limits are those of `check-pins`.
 Only pin numbers and names are compared. `unchanged` says nothing about electrical
 limits, timing or descriptions.
 
+## Compare pins on two parts
+
+```bash
+dsvire check-replacement original.pdf candidate.pdf \
+  --original-manufacturer Acme --original-mpn AX104 --original-package SOIC-4 \
+  --candidate-manufacturer Bravo --candidate-mpn BX204 --candidate-package SOIC-4 \
+  --out ./artifacts/replacement
+```
+
+Open `report.html` offline or read `report.json`. The command checks each PDF
+against its own part details, then compares tables with tables and drawings
+with drawings. All three verdicts exit with 0. Invalid inputs exit with 2.
+
+- `pins_match` requires complete, consistent readings, matching names at every
+  pin number and identical package names.
+- `pins_differ` means a complete comparison found a different name or a
+  non-thermal pin on only one part.
+- `not_sure` covers the remaining cases, including unreadable sources, unclear
+  labels, a thermal pad on one side or different packages alone.
+
+Check name differences such as VIN and VCC by hand. Voltage and current limits,
+pin functions, footprint dimensions and behaviour were not compared.
+
 ## Run the service
 
 Explicit loopback-only development mode:

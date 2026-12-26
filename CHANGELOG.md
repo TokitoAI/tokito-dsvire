@@ -14,6 +14,7 @@ All notable changes to DS-ViRe are recorded here. Releases use immutable
   with more than one interpretation is reported as `not_sure`.
 - Add `dsvire diff-pins` to show which pins changed between two revisions of a
   datasheet, with citations and crops from both PDFs.
+- Add `dsvire check-replacement` to compare pin numbers and names across two parts.
 
 ### Dependency audit fixes
 
