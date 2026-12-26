@@ -43,6 +43,59 @@ normalized bounding box, type, crop URI/hash, verification policy, and score
 semantics. The extractor fails if the exact document identity cannot be
 grounded.
 
+## Check pin consistency
+
+```bash
+dsvire check-pins datasheet.pdf --manufacturer "Acme" --mpn AX104 \
+  --package SOIC-4 --out ./artifacts/pins
+```
+
+Open `report.html` offline or read `report.json`. The command checks the
+manufacturer and exact part/package association first. A successful run exits
+with 0 for all three verdicts. A contradiction includes both citations, even
+when only the table and prose could be compared.
+
+Each source is read without seeing the others' answers:
+
+- **Pin table:** one name column and one number column, in either order. Shared
+  numbers (`14, 15`), ranges, wrapped descriptions and `(continued)` pages work.
+- **Pinout drawing:** a top view of a dual or quad package with an even lead count,
+  under a pin configuration title. Labels may sit outside or inside the outline.
+- **Prose:** explicit statements such as `Drive EN (pin 2).` or
+  `REF and REF_RTN (pin 9 and pin 10 respectively)`.
+- **Package caption:** an explicit line such as `Package drawing: SOIC-4 4 leads`.
+
+Give `--package` with its lead count, for example `WQFN-20`. Without it, table
+layouts and drawings cannot be checked for completeness and are not read.
+
+The command does no OCR. Images of pinouts, ball grid arrays, SOT packages, tables
+with one number column per package, and unlabelled sections in a multi-package
+datasheet give `not_sure`, unless another conflict is visible. PDF text also loses
+the bar drawn over an active-low name, so `RESET` against `RESET#` is `not_sure`.
+
+`agree` means only that the readings are consistent. Check the original drawing
+before using the pin assignments. Reports can contain PDF excerpts and crops.
+
+## Check voltage limits
+
+Compare the recommended operating conditions with the absolute maximum ratings:
+
+```bash
+dsvire check-limits datasheet.pdf --manufacturer "Acme" --mpn AX104 \
+  --package SOIC-4 --out ./artifacts/limits
+```
+
+`contradiction` means that the datasheet recommends a value beyond its own limit,
+and shows both rows. `agree` lists every compared pin with the voltage left before
+its limit. A successful run exits with 0 for all three verdicts.
+
+Only voltages of the same pin and the junction temperature are compared, and only
+in tables with MIN, MAX and UNIT columns. A row with a condition, a footnote mark,
+a second reference pin (`BOOT to SW`) or a formula (`VIN + 0.3`) is not compared.
+If it concerns a checked pin, the verdict is `not_sure`. Two tables of the same
+kind are also `not_sure`, because they can belong to different parts. Currents are
+never compared. `agree` does not make a design safe: check the original tables.
+
 ## Run the service
 
 Explicit loopback-only development mode:

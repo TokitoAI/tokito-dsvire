@@ -43,6 +43,21 @@ class PdfTextBlock:
     text: str
 
 
+@dataclass(frozen=True)
+class PdfWord:
+    """One whitespace-delimited word and the text line that PDFium put it in."""
+
+    bbox: tuple[float, float, float, float]
+    text: str
+    line: str
+
+
+def _detached(a: tuple[float, float, float, float], b: tuple[float, float, float, float]) -> bool:
+    """True when the gap between two characters is too wide for one word."""
+    gap = math.hypot(max(a[0] - b[2], b[0] - a[2], 0.0), max(a[1] - b[3], b[1] - a[3], 0.0))
+    return gap > 0.5 * max(a[2] - a[0], a[3] - a[1], b[2] - b[0], b[3] - b[1])
+
+
 class PdfPage:
     def __init__(self, page: Any) -> None:
         self._page = page
@@ -119,6 +134,55 @@ class PdfPage:
                         boxes.append((box[0], box[1], box[2], box[3]))
             flush()
             return blocks
+        finally:
+            text_page.close()
+
+    def words(self) -> list[PdfWord]:
+        """Return deterministic words in DS-ViRe top-left coordinates."""
+        text_page = self._page.get_textpage()
+        try:
+            words: list[PdfWord] = []
+            line: list[tuple[str, tuple[float, float, float, float]]] = []
+            chars: list[str] = []
+            boxes: list[tuple[float, float, float, float]] = []
+
+            def end_word() -> None:
+                if chars and boxes:
+                    raw = (
+                        min(box[0] for box in boxes),
+                        min(box[1] for box in boxes),
+                        max(box[2] for box in boxes),
+                        max(box[3] for box in boxes),
+                    )
+                    line.append(("".join(chars), self._display_bbox(raw)))
+                chars.clear()
+                boxes.clear()
+
+            def end_line() -> None:
+                end_word()
+                text = " ".join(word for word, _ in line)
+                words.extend(PdfWord(bbox, word, text) for word, bbox in line)
+                line.clear()
+
+            for index in range(text_page.count_chars()):
+                character = str(text_page.get_text_range(index, 1))
+                if character in {"\r", "\n"}:
+                    end_line()
+                elif not character.strip():
+                    end_word()
+                else:
+                    box: tuple[float, float, float, float] | None = None
+                    with suppress(Exception):
+                        x0, y0, x1, y1 = (float(v) for v in text_page.get_charbox(index))
+                        box = (x0, y0, x1, y1)
+                    # PDFium can join a number to a rotated label with no space.
+                    if box and boxes and _detached(boxes[-1], box):
+                        end_word()
+                    chars.append(character)
+                    if box:
+                        boxes.append(box)
+            end_line()
+            return words
         finally:
             text_page.close()
 

@@ -16,6 +16,10 @@ MIN_CONFIDENCE = 0.6
 _ROW = re.compile(
     r"^(?P<number>\d{1,4}[A-Z]?)\s+(?P<name>[A-Z][A-Z0-9_/#]*)\s+(?P<kind>[A-Za-z][A-Za-z/+_-]*)\b"
 )
+_CHECK_ROW = re.compile(
+    r"^(?P<number>[0-9]{1,4}[A-Z]?)\s+(?P<name>[!~/]?[A-Z][A-Z0-9_/#*+~\u2212-]{0,63})"
+    r"\s+(?P<kind>[A-Za-z][A-Za-z/+_-]*)\b"
+)
 _HEADER = re.compile(r"^(pin|name|type|description)\b", re.I)
 
 _ELECTRICAL = {
@@ -83,14 +87,16 @@ def _group(name: str, electrical: str) -> str:
     return "signal"
 
 
-def parse_pin_table(table_text: str) -> list[dict[str, Any]]:
+def parse_pin_table(table_text: str, *, for_comparison: bool = False) -> list[dict[str, Any]]:
+    # Comparison can retain punctuation outside the symbol compiler's grammar.
+    row_pattern = _CHECK_ROW if for_comparison else _ROW
     pins: list[dict[str, Any]] = []
     seen: set[str] = set()
     for raw in table_text.splitlines():
         line = " ".join(raw.replace("\x00", " ").split())
         if not line or _HEADER.match(line.casefold()):
             continue
-        match = _ROW.match(line)
+        match = row_pattern.match(line)
         if match is None:
             continue
         number = match.group("number")

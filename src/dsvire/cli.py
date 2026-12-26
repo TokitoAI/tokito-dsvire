@@ -8,6 +8,8 @@ import json
 from pathlib import Path
 
 from .ablation_gates import AblationGateError
+from .check_limits import check_limits
+from .check_pins import check_pins
 from .cycle_execution import CycleExecutionError
 from .pipeline import (
     MAX_PDF_BYTES,
@@ -55,6 +57,20 @@ def main() -> int:
     evidence.add_argument("--package", required=True)
     evidence.add_argument("--source-url")
     evidence.add_argument("--out", type=Path, required=True)
+    check = commands.add_parser("check-pins", help="compare cited pin assignments in a PDF")
+    check.add_argument("pdf", type=Path)
+    check.add_argument("--manufacturer", required=True)
+    check.add_argument("--mpn", required=True)
+    check.add_argument("--package", required=True)
+    check.add_argument("--out", type=Path, required=True)
+    limits = commands.add_parser(
+        "check-limits", help="compare recommended voltages with the absolute maximum"
+    )
+    limits.add_argument("pdf", type=Path)
+    limits.add_argument("--manufacturer", required=True)
+    limits.add_argument("--mpn", required=True)
+    limits.add_argument("--package", required=True)
+    limits.add_argument("--out", type=Path, required=True)
     compile_cmd = commands.add_parser(
         "compile-symbol", help="compile a schematic SVG and JSON from a datasheet PDF"
     )
@@ -94,6 +110,21 @@ def main() -> int:
     if args.command == "platform-init":
         token = asyncio.run(_platform_init(args.tenant, args.label))
         print(token)
+        return 0
+
+    if args.command in {"check-pins", "check-limits"}:
+        run_check = check_pins if args.command == "check-pins" else check_limits
+        try:
+            report = run_check(
+                _read_pdf(args.pdf),
+                DatasheetIdentity(
+                    args.manufacturer.strip(), args.mpn.strip(), args.package.strip()
+                ),
+                args.out,
+            )
+        except (OSError, RetrievalError) as exc:
+            parser.error(str(exc))
+        print(json.dumps({"verdict": report["verdict"], "report": str(args.out / "report.html")}))
         return 0
 
     if args.command == "compile-symbol":
