@@ -43,6 +43,81 @@ normalized bounding box, type, crop URI/hash, verification policy, and score
 semantics. The extractor fails if the exact document identity cannot be
 grounded.
 
+## Check pin consistency
+
+```bash
+dsvire check-pins datasheet.pdf --manufacturer "Acme" --mpn AX104 \
+  --package SOIC-4 --out ./artifacts/pins
+```
+
+Open `report.html` offline or read `report.json`. The command checks the
+manufacturer and exact part/package association first. A successful run exits
+with 0 for all three verdicts. A contradiction includes both citations, even
+when only the table and prose could be compared.
+
+Each source is read without seeing the others' answers:
+
+- **Pin table:** one name column and one number column, in either order. Shared
+  numbers (`14, 15`), ranges, wrapped descriptions and `(continued)` pages work.
+- **Pinout drawing:** a top view of a dual or quad package with an even lead count,
+  under a pin configuration title. Labels may sit outside or inside the outline.
+- **Prose:** explicit statements such as `Drive EN (pin 2).` or
+  `REF and REF_RTN (pin 9 and pin 10 respectively)`.
+- **Package caption:** an explicit line such as `Package drawing: SOIC-4 4 leads`.
+
+Give `--package` with its lead count, for example `WQFN-20`. Without it, table
+layouts and drawings cannot be checked for completeness and are not read.
+
+The command does no OCR. Images of pinouts, ball grid arrays, SOT packages, tables
+with one number column per package, and unlabelled sections in a multi-package
+datasheet give `not_sure`, unless another conflict is visible. PDF text also loses
+the bar drawn over an active-low name, so `RESET` against `RESET#` is `not_sure`.
+
+`agree` means only that the readings are consistent. Check the original drawing
+before using the pin assignments. Reports can contain PDF excerpts and crops.
+
+## Compare two datasheet revisions
+
+```bash
+dsvire diff-pins old.pdf new.pdf --manufacturer "Acme" --mpn AX104 \
+  --package SOIC-4 --out ./artifacts/pin-diff
+```
+
+The report lists every pin whose name changed, says where the old name went when
+that is unambiguous, and shows a crop from both PDFs. Both PDFs must name the
+exact part and package. The reading rules and limits are those of `check-pins`.
+
+- `changed`: at least one pin clearly has another name, or was added or removed.
+- `unchanged`: every source found was fully read in both revisions and matches.
+- `not_sure`: a source was readable in one revision only, or a label changed in a
+  way that may still mean the same signal, such as `EN` and `EN#`.
+
+Only pin numbers and names are compared. `unchanged` says nothing about electrical
+limits, timing or descriptions.
+
+## Compare pins on two parts
+
+```bash
+dsvire check-replacement original.pdf candidate.pdf \
+  --original-manufacturer Acme --original-mpn AX104 --original-package SOIC-4 \
+  --candidate-manufacturer Bravo --candidate-mpn BX204 --candidate-package SOIC-4 \
+  --out ./artifacts/replacement
+```
+
+Open `report.html` offline or read `report.json`. The command checks each PDF
+against its own part details, then compares tables with tables and drawings
+with drawings. All three verdicts exit with 0. Invalid inputs exit with 2.
+
+- `pins_match` requires complete, consistent readings, matching names at every
+  pin number and identical package names.
+- `pins_differ` means a complete comparison found a different name or a
+  non-thermal pin on only one part.
+- `not_sure` covers the remaining cases, including unreadable sources, unclear
+  labels, a thermal pad on one side or different packages alone.
+
+Check name differences such as VIN and VCC by hand. Voltage and current limits,
+pin functions, footprint dimensions and behaviour were not compared.
+
 ## Run the service
 
 Explicit loopback-only development mode:
