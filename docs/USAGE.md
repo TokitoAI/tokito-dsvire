@@ -43,6 +43,60 @@ normalized bounding box, type, crop URI/hash, verification policy, and score
 semantics. The extractor fails if the exact document identity cannot be
 grounded.
 
+## Check pin consistency
+
+```bash
+dsvire check-pins datasheet.pdf --manufacturer "Acme" --mpn AX104 \
+  --package SOIC-4 --out ./artifacts/pins
+```
+
+Open `report.html` offline or read `report.json`. The command checks the
+manufacturer and exact part/package association first. A successful run exits
+with 0 for all three verdicts. A contradiction includes both citations, even
+when only the table and prose could be compared.
+
+Each source is read without seeing the others' answers:
+
+- **Pin table:** one name column and one number column, in either order. Shared
+  numbers (`14, 15`), ranges, wrapped descriptions and `(continued)` pages work.
+- **Pinout drawing:** a top view of a dual or quad package with an even lead count,
+  under a pin configuration title. Labels may sit outside or inside the outline.
+- **Prose:** explicit statements such as `Drive EN (pin 2).` or
+  `REF and REF_RTN (pin 9 and pin 10 respectively)`.
+- **Package caption:** an explicit line such as `Package drawing: SOIC-4 4 leads`.
+
+Give `--package` with its lead count, for example `WQFN-20`. Without it, table
+layouts and drawings cannot be checked for completeness and are not read.
+
+The command does no OCR. Images of pinouts, ball grid arrays, SOT packages, tables
+with one number column per package, and unlabelled sections in a multi-package
+datasheet give `not_sure`, unless another conflict is visible. PDF text also loses
+the bar drawn over an active-low name, so `RESET` against `RESET#` is `not_sure`.
+
+`agree` means only that the readings are consistent. Check the original drawing
+before using the pin assignments. Reports can contain PDF excerpts and crops.
+
+## Check a KiCad symbol against its datasheet
+
+```bash
+dsvire check-kicad board.kicad_sch datasheet.pdf --reference U1 \
+  --manufacturer "Acme" --mpn AX104 --package SOIC-4 --out ./artifacts/u1
+dsvire check-kicad parts.kicad_sym datasheet.pdf --symbol AX104 \
+  --manufacturer "Acme" --mpn AX104 --package SOIC-4 --out ./artifacts/ax104
+```
+
+Each pin number and name in the symbol is compared with the datasheet's pin table
+and pinout drawing. The reading rules and limits are those of `check-pins`.
+
+- `contradiction`: a name differs, or a pin is missing or extra.
+- `agree`: every pin matches each table or drawing that was fully read.
+- `not_sure`: nothing could be fully read, the datasheet disagrees with itself, an
+  overbar such as `~{RESET}` is lost in the PDF text, or the extra pin may be the
+  thermal pad.
+
+Nets, wiring, electrical pin types and footprints are not checked. For a
+hierarchical design, pass the sheet file that contains the part.
+
 ## Run the service
 
 Explicit loopback-only development mode:
