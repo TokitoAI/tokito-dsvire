@@ -8,7 +8,9 @@ import json
 from pathlib import Path
 
 from .ablation_gates import AblationGateError
+from .check_pins import check_pins
 from .cycle_execution import CycleExecutionError
+from .pin_diff import diff_pins
 from .pipeline import (
     MAX_PDF_BYTES,
     DatasheetIdentity,
@@ -55,6 +57,19 @@ def main() -> int:
     evidence.add_argument("--package", required=True)
     evidence.add_argument("--source-url")
     evidence.add_argument("--out", type=Path, required=True)
+    check = commands.add_parser("check-pins", help="compare cited pin assignments in a PDF")
+    check.add_argument("pdf", type=Path)
+    check.add_argument("--manufacturer", required=True)
+    check.add_argument("--mpn", required=True)
+    check.add_argument("--package", required=True)
+    check.add_argument("--out", type=Path, required=True)
+    diff = commands.add_parser("diff-pins", help="show which pins changed between two revisions")
+    diff.add_argument("old_pdf", type=Path)
+    diff.add_argument("new_pdf", type=Path)
+    diff.add_argument("--manufacturer", required=True)
+    diff.add_argument("--mpn", required=True)
+    diff.add_argument("--package", required=True)
+    diff.add_argument("--out", type=Path, required=True)
     compile_cmd = commands.add_parser(
         "compile-symbol", help="compile a schematic SVG and JSON from a datasheet PDF"
     )
@@ -94,6 +109,35 @@ def main() -> int:
     if args.command == "platform-init":
         token = asyncio.run(_platform_init(args.tenant, args.label))
         print(token)
+        return 0
+
+    if args.command == "check-pins":
+        try:
+            report = check_pins(
+                _read_pdf(args.pdf),
+                DatasheetIdentity(
+                    args.manufacturer.strip(), args.mpn.strip(), args.package.strip()
+                ),
+                args.out,
+            )
+        except (OSError, RetrievalError) as exc:
+            parser.error(str(exc))
+        print(json.dumps({"verdict": report["verdict"], "report": str(args.out / "report.html")}))
+        return 0
+
+    if args.command == "diff-pins":
+        try:
+            report = diff_pins(
+                _read_pdf(args.old_pdf),
+                _read_pdf(args.new_pdf),
+                DatasheetIdentity(
+                    args.manufacturer.strip(), args.mpn.strip(), args.package.strip()
+                ),
+                args.out,
+            )
+        except (OSError, RetrievalError) as exc:
+            parser.error(str(exc))
+        print(json.dumps({"verdict": report["verdict"], "report": str(args.out / "report.html")}))
         return 0
 
     if args.command == "compile-symbol":
