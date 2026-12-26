@@ -67,9 +67,13 @@ summary{display:none}details::details-content{content-visibility:visible}
 """
 
 
-def _side(citation: dict[str, Any], crops: dict[str, str]) -> str:
-    label = _SOURCES[citation["source"]]
+def render_side(
+    citation: dict[str, Any], crops: dict[str, str], label: str = "", place: str = ""
+) -> str:
+    """One cited reading. ``label`` and ``place`` replace the source name and page."""
+    label = escape(label) or _SOURCES[citation["source"]]
     page = f"Page {int(citation['page'])}" if citation.get("page") else "Page unavailable"
+    page = escape(place) or page
     value = citation.get("name") or f"{citation['pin_count']} pins"
     quote = citation.get("quote")
     evidence = f"<blockquote>“{escape(quote)}”</blockquote>" if quote else ""
@@ -88,7 +92,7 @@ def _finding(item: dict[str, Any], crops: dict[str, str]) -> str:
     label = "Conflict" if conflict else "Unclear"
     if item["kind"] == "pin_missing":
         heading += " missing from " + _SOURCES[item["citations"][1]["source"]].lower()
-    sides = "".join(_side(c, crops) for c in item["citations"])
+    sides = "".join(render_side(c, crops) for c in item["citations"])
     return (
         f'<article class="{"conflict" if conflict else "uncertain"}"><h2>{heading}'
         f'<span class="label">{label}</span></h2><div class="pair">{sides}</div></article>'
@@ -112,10 +116,26 @@ def _coverage(readings: dict[str, Any]) -> str:
     return "".join(rows)
 
 
+def render_page(title: str, part: str, tag: str, body: str, footer: str) -> str:
+    """Wrap already escaped markup in the shared offline sheet."""
+    return f"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{title} · {part}</title><style>{_STYLE}</style></head>
+<body><main><nav><strong>DS-ViRe</strong><span>{tag}</span></nav>
+<header><h1>{title}</h1><p>{part}</p></header>
+{body}
+{footer}
+</main></body></html>"""
+
+
+def render_part(identity: dict[str, str]) -> str:
+    return " · ".join(escape(identity[k]) for k in ("manufacturer", "mpn", "package"))
+
+
 def render_report(report: dict[str, Any]) -> str:
     title = _TITLES[report["verdict"]]
-    identity = report["identity"]
-    part = " · ".join(escape(identity[k]) for k in ("manufacturer", "mpn", "package"))
     items = sorted(report["findings"], key=lambda f: f["verdict"] != "contradiction")
     findings = "".join(_finding(f, report["crops_png_base64"]) for f in items if f["citations"])
     notes = "".join(f"<p>{escape(f['detail'])}</p>" for f in items if not f["citations"])
@@ -124,14 +144,11 @@ def render_report(report: dict[str, Any]) -> str:
     if not items:
         notes = "<aside>The table and pinout agree on every numbered pin. This checks consistency only.</aside>"
     digest = escape(report["content_sha256"])
-    return f"""<!doctype html>
-<html lang="en"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{title} · {part}</title><style>{_STYLE}</style></head>
-<body><main><nav><strong>DS-ViRe</strong><span>PIN CHECK</span></nav>
-<header><h1>{title}</h1><p>{part}</p></header>
-{findings}{notes}
-<details open><summary>What was read</summary><dl>{_coverage(report["readings"])}</dl></details>
-<footer><span>PDF · SHA-256</span><span>{digest}</span></footer>
-</main></body></html>"""
+    return render_page(
+        title,
+        render_part(report["identity"]),
+        "PIN CHECK",
+        f"{findings}{notes}\n<details open><summary>What was read</summary>"
+        f"<dl>{_coverage(report['readings'])}</dl></details>",
+        f"<footer><span>PDF · SHA-256</span><span>{digest}</span></footer>",
+    )

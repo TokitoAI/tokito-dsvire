@@ -8,6 +8,7 @@ import io
 import json
 import re
 from collections import defaultdict
+from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
@@ -175,7 +176,9 @@ def _read_positions(
     return _placed(source, rows, "") if rows else None
 
 
-def _read(document: PdfDocument, identity: DatasheetIdentity) -> list[PinReading]:
+def read_document(document: PdfDocument, identity: DatasheetIdentity) -> list[PinReading]:
+    """Check the exact part and package first, then read each source on its own."""
+    _identity_package_candidate(document, identity)
     requested = _packages(identity.package) or {identity.package.upper().replace("-", "")}
     size = re.search(r"(\d{1,4})$", next(iter(requested)))
     expected = (
@@ -314,14 +317,13 @@ def _collect_layouts(
         tables.append((page, words, max(bottoms, default=0.0), bool(title["more"])))
 
 
-def _crops(document: PdfDocument, report: dict[str, Any]) -> dict[str, str]:
+def crop_citations(document: PdfDocument, cited: Iterable[dict[str, Any]]) -> dict[str, str]:
     """Render exact, unique lines only. Keep arbitrary PDF bytes out of markup."""
     wanted: dict[int, dict[tuple[str, tuple[float, ...]], list[dict[str, Any]]]] = {}
-    for finding in report["findings"]:
-        for citation in finding["citations"]:
-            if citation["page"] and citation["quote"]:
-                key = (citation["quote"], tuple(citation.get("bbox", ())))
-                wanted.setdefault(citation["page"], {}).setdefault(key, []).append(citation)
+    for citation in cited:
+        if citation["page"] and citation["quote"]:
+            key = (citation["quote"], tuple(citation.get("bbox", ())))
+            wanted.setdefault(citation["page"], {}).setdefault(key, []).append(citation)
     crops: dict[str, str] = {}
     budget = 8_000_000
     for number, quotes in list(wanted.items())[:32]:
@@ -376,14 +378,23 @@ def _crops(document: PdfDocument, report: dict[str, Any]) -> dict[str, str]:
     return crops
 
 
-def check_pins(payload: bytes, identity: DatasheetIdentity, out: Path) -> dict[str, Any]:
-    identity.validate()
+def require_pdf(payload: bytes) -> None:
     if not 8 <= len(payload) <= MAX_PDF_BYTES or not payload.startswith(b"%PDF-"):
         raise RetrievalError("invalid PDF header or size")
+
+
+def write_report(out: Path, report: dict[str, Any], html: str) -> None:
+    out.mkdir(parents=True, exist_ok=True, mode=0o700)
+    (out / "report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    (out / "report.html").write_text(html, encoding="utf-8")
+
+
+def check_pins(payload: bytes, identity: DatasheetIdentity, out: Path) -> dict[str, Any]:
+    identity.validate()
+    require_pdf(payload)
     try:
         with PdfDocument(payload) as document:
-            _identity_package_candidate(document, identity)
-            readings = _read(document, identity)
+            readings = read_document(document, identity)
             report = compare_readings(readings)
             report["identity"] = {
                 "manufacturer": identity.manufacturer,
@@ -400,11 +411,10 @@ def check_pins(payload: bytes, identity: DatasheetIdentity, out: Path) -> dict[s
                 }
                 for r in readings
             }
-            report["crops_png_base64"] = _crops(document, report)
+            report["crops_png_base64"] = crop_citations(
+                document, [c for finding in report["findings"] for c in finding["citations"]]
+            )
     except (PdfBackendError, ContradictionInputError) as exc:
         raise RetrievalError(str(exc)) from exc
-    html = render_report(report)
-    out.mkdir(parents=True, exist_ok=True, mode=0o700)
-    (out / "report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
-    (out / "report.html").write_text(html, encoding="utf-8")
+    write_report(out, report, render_report(report))
     return report
