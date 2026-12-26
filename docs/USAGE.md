@@ -76,6 +76,26 @@ the bar drawn over an active-low name, so `RESET` against `RESET#` is `not_sure`
 `agree` means only that the readings are consistent. Check the original drawing
 before using the pin assignments. Reports can contain PDF excerpts and crops.
 
+## Check voltage limits
+
+Compare the recommended operating conditions with the absolute maximum ratings:
+
+```bash
+dsvire check-limits datasheet.pdf --manufacturer "Acme" --mpn AX104 \
+  --package SOIC-4 --out ./artifacts/limits
+```
+
+`contradiction` means that the datasheet recommends a value beyond its own limit,
+and shows both rows. `agree` lists every compared pin with the voltage left before
+its limit. A successful run exits with 0 for all three verdicts.
+
+Only voltages of the same pin and the junction temperature are compared, and only
+in tables with MIN, MAX and UNIT columns. A row with a condition, a footnote mark,
+a second reference pin (`BOOT to SW`) or a formula (`VIN + 0.3`) is not compared.
+If it concerns a checked pin, the verdict is `not_sure`. Two tables of the same
+kind are also `not_sure`, because they can belong to different parts. Currents are
+never compared. `agree` does not make a design safe: check the original tables.
+
 ## Run the service
 
 Explicit loopback-only development mode:

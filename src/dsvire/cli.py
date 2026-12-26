@@ -8,6 +8,7 @@ import json
 from pathlib import Path
 
 from .ablation_gates import AblationGateError
+from .check_limits import check_limits
 from .check_pins import check_pins
 from .cycle_execution import CycleExecutionError
 from .pipeline import (
@@ -62,6 +63,14 @@ def main() -> int:
     check.add_argument("--mpn", required=True)
     check.add_argument("--package", required=True)
     check.add_argument("--out", type=Path, required=True)
+    limits = commands.add_parser(
+        "check-limits", help="compare recommended voltages with the absolute maximum"
+    )
+    limits.add_argument("pdf", type=Path)
+    limits.add_argument("--manufacturer", required=True)
+    limits.add_argument("--mpn", required=True)
+    limits.add_argument("--package", required=True)
+    limits.add_argument("--out", type=Path, required=True)
     compile_cmd = commands.add_parser(
         "compile-symbol", help="compile a schematic SVG and JSON from a datasheet PDF"
     )
@@ -103,9 +112,10 @@ def main() -> int:
         print(token)
         return 0
 
-    if args.command == "check-pins":
+    if args.command in {"check-pins", "check-limits"}:
+        run_check = check_pins if args.command == "check-pins" else check_limits
         try:
-            report = check_pins(
+            report = run_check(
                 _read_pdf(args.pdf),
                 DatasheetIdentity(
                     args.manufacturer.strip(), args.mpn.strip(), args.package.strip()
