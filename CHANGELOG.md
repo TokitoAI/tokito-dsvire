@@ -5,6 +5,8 @@ All notable changes to DS-ViRe are recorded here. Releases use immutable
 
 ## Unreleased
 
+- Add `scripts/check_registered_sources.py` to report all missing and damaged benchmark PDFs offline.
+
 ### Dependency audit fixes
 
 - Upgrade pillow 13.0.0, pypdf 6.21.4, filelock 4.3.2, urllib3 2.8.0, certifi 2026.11.20, setuptools 84.2.1 (test extra) and pin `transformers==5.17.0` (fixes PYSEC-2026-4174) so the required `pip-audit` step passes. No audit step, ignore or test is removed.

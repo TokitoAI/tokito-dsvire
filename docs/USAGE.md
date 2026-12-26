@@ -199,6 +199,26 @@ python scripts/acquire_model.py \
   --destination .cache/colsmol-offline
 ```
 
+## Check benchmark PDFs offline
+
+Check every document in the development split before running a benchmark.
+The checker reads local PDFs without downloading or changing them.
+
+```bash
+python scripts/check_registered_sources.py \
+  --cache-root .cache/dsvire-eval --json-out source-preflight.json
+```
+
+Repeat `--cache-root` to search more directories. Report paths start with
+`root-1/`, `root-2/`, and so on in argument order. Use `--registry` to override
+`evaluation/visual_registry.v1.json` or `--split` to select `calibration` or `evaluation`.
+
+Exit 0 means every document has an exact SHA-256 match. A matching copy counts
+as `ok` even if another file named `<content_sha256>.pdf` has the wrong bytes.
+The checker lists those damaged paths because the downloader refuses them.
+Exit 1 means at least one document is missing or damaged. Exit 2 means invalid
+input, including a nonexistent cache directory or an empty split.
+
 ## Real-PDF regression gate
 
 Official PDFs remain local and are verified against the registry hashes:
