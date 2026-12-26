@@ -12,6 +12,8 @@ All notable changes to DS-ViRe are recorded here. Releases use immutable
   an offline HTML report and JSON with page citations, quotes and crops.
 - Read dual and quad pinout drawings and pin tables from word positions. A layout
   with more than one interpretation is reported as `not_sure`.
+- Add `dsvire diff-pins` to show which pins changed between two revisions of a
+  datasheet, with citations and crops from both PDFs.
 
 ### Dependency audit fixes
 

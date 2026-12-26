@@ -76,6 +76,25 @@ the bar drawn over an active-low name, so `RESET` against `RESET#` is `not_sure`
 `agree` means only that the readings are consistent. Check the original drawing
 before using the pin assignments. Reports can contain PDF excerpts and crops.
 
+## Compare two datasheet revisions
+
+```bash
+dsvire diff-pins old.pdf new.pdf --manufacturer "Acme" --mpn AX104 \
+  --package SOIC-4 --out ./artifacts/pin-diff
+```
+
+The report lists every pin whose name changed, says where the old name went when
+that is unambiguous, and shows a crop from both PDFs. Both PDFs must name the
+exact part and package. The reading rules and limits are those of `check-pins`.
+
+- `changed`: at least one pin clearly has another name, or was added or removed.
+- `unchanged`: every source found was fully read in both revisions and matches.
+- `not_sure`: a source was readable in one revision only, or a label changed in a
+  way that may still mean the same signal, such as `EN` and `EN#`.
+
+Only pin numbers and names are compared. `unchanged` says nothing about electrical
+limits, timing or descriptions.
+
 ## Run the service
 
 Explicit loopback-only development mode:
