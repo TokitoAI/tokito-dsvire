@@ -76,6 +76,27 @@ the bar drawn over an active-low name, so `RESET` against `RESET#` is `not_sure`
 `agree` means only that the readings are consistent. Check the original drawing
 before using the pin assignments. Reports can contain PDF excerpts and crops.
 
+## Check a KiCad symbol against its datasheet
+
+```bash
+dsvire check-kicad board.kicad_sch datasheet.pdf --reference U1 \
+  --manufacturer "Acme" --mpn AX104 --package SOIC-4 --out ./artifacts/u1
+dsvire check-kicad parts.kicad_sym datasheet.pdf --symbol AX104 \
+  --manufacturer "Acme" --mpn AX104 --package SOIC-4 --out ./artifacts/ax104
+```
+
+Each pin number and name in the symbol is compared with the datasheet's pin table
+and pinout drawing. The reading rules and limits are those of `check-pins`.
+
+- `contradiction`: a name differs, or a pin is missing or extra.
+- `agree`: every pin matches each table or drawing that was fully read.
+- `not_sure`: nothing could be fully read, the datasheet disagrees with itself, an
+  overbar such as `~{RESET}` is lost in the PDF text, or the extra pin may be the
+  thermal pad.
+
+Nets, wiring, electrical pin types and footprints are not checked. For a
+hierarchical design, pass the sheet file that contains the part.
+
 ## Run the service
 
 Explicit loopback-only development mode:

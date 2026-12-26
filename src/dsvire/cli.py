@@ -8,8 +8,10 @@ import json
 from pathlib import Path
 
 from .ablation_gates import AblationGateError
+from .check_kicad import check_kicad
 from .check_pins import check_pins
 from .cycle_execution import CycleExecutionError
+from .kicad_symbol import MAX_KICAD_BYTES, KicadError
 from .pipeline import (
     MAX_PDF_BYTES,
     DatasheetIdentity,
@@ -62,6 +64,18 @@ def main() -> int:
     check.add_argument("--mpn", required=True)
     check.add_argument("--package", required=True)
     check.add_argument("--out", type=Path, required=True)
+    kicad = commands.add_parser(
+        "check-kicad", help="compare a KiCad symbol's pins with its datasheet"
+    )
+    kicad.add_argument("kicad", type=Path, help=".kicad_sym library or .kicad_sch schematic")
+    kicad.add_argument("pdf", type=Path)
+    choice = kicad.add_mutually_exclusive_group(required=True)
+    choice.add_argument("--symbol", help="symbol name in a library")
+    choice.add_argument("--reference", help="reference in a schematic, for example U1")
+    kicad.add_argument("--manufacturer", required=True)
+    kicad.add_argument("--mpn", required=True)
+    kicad.add_argument("--package", required=True)
+    kicad.add_argument("--out", type=Path, required=True)
     compile_cmd = commands.add_parser(
         "compile-symbol", help="compile a schematic SVG and JSON from a datasheet PDF"
     )
@@ -113,6 +127,24 @@ def main() -> int:
                 args.out,
             )
         except (OSError, RetrievalError) as exc:
+            parser.error(str(exc))
+        print(json.dumps({"verdict": report["verdict"], "report": str(args.out / "report.html")}))
+        return 0
+
+    if args.command == "check-kicad":
+        try:
+            with args.kicad.open("rb") as handle:
+                design = handle.read(MAX_KICAD_BYTES + 1)
+            report = check_kicad(
+                design,
+                args.symbol or args.reference,
+                _read_pdf(args.pdf),
+                DatasheetIdentity(
+                    args.manufacturer.strip(), args.mpn.strip(), args.package.strip()
+                ),
+                args.out,
+            )
+        except (OSError, KicadError, RetrievalError) as exc:
             parser.error(str(exc))
         print(json.dumps({"verdict": report["verdict"], "report": str(args.out / "report.html")}))
         return 0

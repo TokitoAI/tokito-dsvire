@@ -47,6 +47,7 @@ blockquote{font-size:.97rem}
 img{display:block;max-width:100%;height:auto;margin-top:16px;border:1px solid var(--rule)}
 aside{border-top:1px solid var(--rule);padding:16px 0}
 aside p+p{margin-top:6px}
+.note{padding:12px 20px;border-top:1px solid var(--rule);color:var(--muted)}
 details{margin-top:20px;border-block:1px solid var(--rule)}
 summary{cursor:pointer;font-weight:600;padding:14px 0}
 :focus-visible{outline:3px solid var(--accent);outline-offset:3px}

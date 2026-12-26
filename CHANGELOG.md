@@ -12,6 +12,8 @@ All notable changes to DS-ViRe are recorded here. Releases use immutable
   an offline HTML report and JSON with page citations, quotes and crops.
 - Read dual and quad pinout drawings and pin tables from word positions. A layout
   with more than one interpretation is reported as `not_sure`.
+- Add `dsvire check-kicad` to compare a symbol from a KiCad library or schematic
+  with the pins in its datasheet, with a page citation and crop for each mismatch.
 
 ### Dependency audit fixes
 
