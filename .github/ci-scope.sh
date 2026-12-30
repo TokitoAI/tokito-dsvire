@@ -22,9 +22,7 @@ else
     esac
   done <"$files"
 fi
-# CI-only maintenance exercises both lanes. When shipping the site and its
-# checks together, the presence of any service file still selects both.
-if [[ "$ci" == true && "$site" == false ]]; then
+if [[ "$ci" == true ]]; then
   service=true
   site=true
 fi
