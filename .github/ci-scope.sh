@@ -19,21 +19,24 @@ else
       README.md|CHANGELOG.md|CONTRIBUTING.md|.github/ISSUE_TEMPLATE/*.md|.github/PULL_REQUEST_TEMPLATE.md) ;;
       .github/workflows/ci.yml)
         ci=true
-        # The service qualification job is last. Compare the full runner and
-        # step definitions, including the previous single-job workflow.
-        qualification() {
-          local job=qualification
-          if ! git show "$1:$path" | grep -x '  qualification:' >/dev/null; then job=test; fi
-          git show "$1:$path" | awk -v header="  $job:" '
-            $0 == header { job=1; next }
-            /^  [^ ]/ { job=0 }
-            job && /^    runs-on:/ { copy=1 }
-            copy { print }
-            END { if (!copy) exit 1 }
-          '
-        }
-        if ! qualification "$base" >"$files.old" || ! qualification HEAD >"$files.new" ||
-           ! cmp -s "$files.old" "$files.new"; then
+        # Compare the complete job and workflow defaults regardless of key order.
+        # The original single-job workflow called this job "test".
+        git show "$base:$path" >"$files.old" || service=true
+        git show "HEAD:$path" >"$files.new" || service=true
+        if ! ruby -ryaml - "$files.old" "$files.new" <<'RUBY'
+before, after = ARGV.map { |file| YAML.safe_load(File.read(file)) }
+old_jobs = before.delete("jobs")
+current = after.delete("jobs").fetch("qualification")
+if old_jobs.keys == ["test"]
+  previous = old_jobs.fetch("test").merge(
+    "needs" => "scope", "if" => "needs.scope.outputs.service == 'true'"
+  )
+else
+  previous = old_jobs.fetch("qualification")
+end
+exit(before == after && previous == current)
+RUBY
+        then
           service=true
         fi
         ;;

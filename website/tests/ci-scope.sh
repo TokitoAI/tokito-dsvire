@@ -31,11 +31,29 @@ check "$base" true true
 git mv src/main.py website/moved.py
 commit
 check "$(git rev-parse HEAD^)" true true
-sed -i 's/test:/qualification:/' .github/workflows/ci.yml
+cat >.github/workflows/ci.yml <<'YAML'
+jobs:
+  qualification:
+    needs: scope
+    if: needs.scope.outputs.service == 'true'
+    runs-on: ubuntu-latest
+    steps: []
+YAML
 commit
 check "$(git rev-parse HEAD^)" true false true
 check "$base" true true true
-echo '      # changed service steps' >>.github/workflows/ci.yml
+sed -i 's/ubuntu-latest/ubuntu-24.04/' .github/workflows/ci.yml
+commit
+check "$(git rev-parse HEAD^)" true true true
+cat >.github/workflows/ci.yml <<'YAML'
+jobs:
+  qualification:
+    steps:
+      - run: echo old
+    runs-on: ubuntu-latest
+YAML
+commit
+sed -i 's/echo old/echo new/' .github/workflows/ci.yml
 commit
 check "$(git rev-parse HEAD^)" true true true
 git reset -q --hard "$base"
