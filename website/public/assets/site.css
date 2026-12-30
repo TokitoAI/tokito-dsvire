@@ -667,11 +667,12 @@ footer .brand {
   }
 }
 @media (max-width: 850px) and (max-height: 440px) {
-  .stage:has(svg) {
-    position: static;
+  .stage:has(svg) .stage-head,
+  .stage:has(svg) #legend {
+    padding-block: 2px;
   }
   .record :is(button, pre) {
-    scroll-margin-top: 0;
+    scroll-margin-top: calc(30svh + 64px);
   }
 }
 @media (max-width: 540px) {

@@ -7,9 +7,9 @@ async function checkDrawing(page) {
 (async () => {
   const b = await chromium.launch({});
   try {
-    for (let width of [1280, 390, 320, 760, 900]) {
+    for (let width of [1280, 390, 320, 667, 760, 900]) {
       const page = await b.newPage({
-        viewport: { width, height: width === 320 ? 568 : 960 },
+        viewport: { width, height: width === 320 ? 568 : width === 667 ? 375 : 960 },
         colorScheme: width === 390 ? "light" : "dark",
         reducedMotion: "reduce",
       });
@@ -41,9 +41,9 @@ async function checkDrawing(page) {
         await button.click();
         if (await page.locator(".row").count()) {
           const lastPin = page.locator(".row").last();
-          if (width === 320) await lastPin.evaluate((el) => el.scrollIntoView({ block: "end" }));
+          if (width === 320 || width === 667) await lastPin.evaluate((el) => el.scrollIntoView({ block: "end" }));
           await lastPin.click();
-          if (width === 320) await checkDrawing(page);
+          if (width === 320 || width === 667) await checkDrawing(page);
           assert.match(await page.innerText("#status"), /Pin 8/);
         } else assert.equal(await page.innerText("#status"), "No match");
         for (const v of [1, 2, 0]) {
@@ -52,12 +52,12 @@ async function checkDrawing(page) {
           if (v === 1 && (await page.locator(".region").count())) {
             assert.equal(await page.locator(".region").count(), 3);
             const lastRegion = page.locator(".region").last();
-            if (width === 320) await lastRegion.evaluate((el) => el.scrollIntoView({ block: "end" }));
+            if (width === 320 || width === 667) await lastRegion.evaluate((el) => el.scrollIntoView({ block: "end" }));
             await lastRegion.focus();
             await page.keyboard.press("Enter");
             assert.match(await page.innerText("#status"), /example 3/);
             assert.match(await page.innerText("#legend"), /Bounds/);
-            if (width === 320) await checkDrawing(page);
+            if (width === 320 || width === 667) await checkDrawing(page);
           }
           if (v === 2) assert(JSON.parse(await page.innerText("#detail pre")).demo_only);
         }
