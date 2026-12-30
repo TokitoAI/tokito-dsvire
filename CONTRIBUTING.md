@@ -62,7 +62,7 @@ or missing selected job blocks the merge.
 | Changes to the qualification runner or steps | All of the above, including the full service audit |
 
 The [scope script](.github/ci-scope.sh) compares the base and merged trees.
-For a local check, run `bash .github/ci-scope.sh "$(git rev-parse origin/main)"`
+The workflow comparison uses Ruby’s standard YAML library. For a local check, run `bash .github/ci-scope.sh "$(git rev-parse origin/main)"`
 after committing your changes. The [website guide](website/README.md) explains
 how to reproduce the browser job. A passing website job does not qualify a
 service release. Version tags still use the [release workflow](.github/workflows/release.yml).

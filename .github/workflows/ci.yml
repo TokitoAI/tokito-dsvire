@@ -99,7 +99,6 @@ jobs:
       - run: uv sync --locked --extra test --extra visual
       - run: uv run --frozen --no-sync python -m pytest -q
 
-  # Keep last. The scope check compares this job's runner and steps with base.
   qualification:
     needs: scope
     if: needs.scope.outputs.service == 'true'
