@@ -76,8 +76,7 @@ admission wait, wall time, CPU, memory, output, and scratch space are bounded.
 
 ## Compile a standalone symbol
 
-The root now serves the public examples. Update old Studio bookmarks.
-Open the local studio page at `http://127.0.0.1:8081/studio` while the service is
+Open the local studio page at `http://127.0.0.1:8081/` while the service is
 running. Upload a datasheet PDF (manufacturer, MPN, and package are optional
 when the document names exactly one part). The response is a schematic SVG plus
 `dsvire.symbol-result.v1` JSON. Crops remain citations. `.tokito_sym` compilation

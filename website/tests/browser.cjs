@@ -22,7 +22,9 @@ async function checkDrawing(page) {
         assert.equal(url.origin, "https://dsvire.tokito.dev");
         const p = url.pathname;
         assert(p === "/" || /^\/assets\/[a-z0-9.-]+$/i.test(p));
-        return r.fulfill({ path: "website/public" + (p === "/" ? "/index.html" : p) });
+        return r.fulfill({
+          path: (process.env.SITE_ROOT || "website/public") + (p === "/" ? "/index.html" : p),
+        });
       });
       await page.goto("https://dsvire.tokito.dev/");
       await page.evaluate(() => document.fonts.ready);
@@ -33,7 +35,9 @@ async function checkDrawing(page) {
         await page.keyboard.press("Escape");
         assert((await page.locator("#menu").getAttribute("aria-expanded")) === "false");
       }
-      for (const button of await page.locator("#parts button").all()) {
+      const buttons = await page.locator("#parts button").all();
+      assert.equal(buttons.length, 4);
+      for (const button of buttons) {
         await button.click();
         if (await page.locator(".row").count()) {
           const lastPin = page.locator(".row").last();

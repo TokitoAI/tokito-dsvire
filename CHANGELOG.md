@@ -5,10 +5,10 @@ All notable changes to DS-ViRe are recorded here. Releases use immutable
 
 ## Unreleased
 
-### Website and operator bookmarks
+### Standalone website
 
-- Explore example pinouts, source regions and evidence JSON at `/`. The example runs locally without a PDF or credentials.
-- Move the Symbol Studio bookmark to `/studio`. Its authenticated `POST /v1/symbols` request is unchanged.
+- Explore three example pinouts, source regions and evidence JSON in the [static website](website/README.md). The examples require no PDF, credentials or service installation.
+- The service endpoints and local Symbol Studio URL are unchanged.
 
 ### Dependency audit fixes
 

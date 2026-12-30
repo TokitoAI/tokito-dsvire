@@ -17,24 +17,23 @@ From the repository root, serve only the public directory.
 python -m http.server 8080 --bind 127.0.0.1 --directory website/public
 ```
 
-Open http://127.0.0.1:8080/. To test the service routes, follow the
-[private service setup](../README.md#use-as-a-private-service) and open port
-8081 instead. Run the route tests with the test extra installed.
+Open http://127.0.0.1:8080/. The static server only needs this directory.
+The [private service](../README.md#use-as-a-private-service) is a separate
+process on port 8081. Its root still opens Symbol Studio in this checkout.
 
-```sh
-uv run --locked --extra test pytest -q tests/test_api.py
-```
-
-For the optional browser check, install Playwright in a temporary directory.
+Build the static archive and test its extracted contents with Playwright.
 The test intercepts all page requests and reads the local files directly.
 It covers narrow and wide layouts, both color schemes, keyboard interaction,
 package mismatch, and network silence after load.
 
 ```sh
 tools=$(mktemp -d)
-npm install --prefix "$tools" --no-save playwright
+bash website/tests/package.sh "$tools/site.tar.gz"
+mkdir "$tools/site"
+tar -xzf "$tools/site.tar.gz" -C "$tools/site"
+npm install --prefix "$tools" --no-save playwright@1.63.0
 "$tools/node_modules/.bin/playwright" install chromium
-NODE_PATH="$tools/node_modules" node website/tests/browser.cjs
+SITE_ROOT="$tools/site" NODE_PATH="$tools/node_modules" node website/tests/browser.cjs
 ```
 
 ## Routes and ownership
@@ -43,15 +42,16 @@ NODE_PATH="$tools/node_modules" node website/tests/browser.cjs
 | --- | --- |
 | [`/`](https://dsvire.tokito.dev/) and `/assets/` | Public examples, fonts, styles, scripts and license notices. |
 | `/#docs` | Local setup and links to the repository guides. |
-| `/studio` | Operator interface on the service. Update old root bookmarks. Compiling a symbol still requires a bearer token in production. |
+| Private service root | Symbol Studio on the operator’s local service. Compiling a symbol requires a bearer token in production. |
 | `/v1/*` | Existing [API contracts](../docs/CONTRACTS.md), independent of the example. |
 | `/app/*` | Reserved for [tenant review](https://github.com/TokitoAI/tokito-dsvire/issues/159). No upload, login or handoff is implemented here. |
 
-DS-ViRe maintainers own checks, wheel contents and image packaging. The wheel
-and container copy `public/` into `dsvire/static/site/`. Keep test files,
-credentials, uploads and review artifacts outside that directory. The platform
-operator owns the edge routes and rollout. Publishing source alone does not
-update the hosted service.
+DS-ViRe maintainers own the static files and checks. Only deploy the contents
+of `website/public/`. The Python wheel and service image stay independent.
+Keep credentials, uploads, test files and review artifacts out of the site.
+The platform operator routes only the homepage and its assets to the static
+server. The existing service handles all other paths. Publishing source alone
+does not update the hosted site.
 
 ## Design and attribution
 
