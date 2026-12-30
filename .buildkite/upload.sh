@@ -23,6 +23,14 @@ case "${TASK:-}" in
     buildkite-agent pipeline upload .buildkite/benchmark-query-ranking.yml
     ;;
   "")
+    # Ordinary webhooks do not request the private benchmark corpus.
+    if [[ "${BUILDKITE_SOURCE:-}" == webhook || "${BUILDKITE_PULL_REQUEST:-false}" =~ ^[0-9]+$ ]]; then
+      out=$(mktemp -d)
+      trap 'rm -rf "$out"' EXIT
+      bash website/tests/package.sh "$out/site.tar.gz"
+      tar -tzf "$out/site.tar.gz"
+      exit 0
+    fi
     echo "TASK is not set. Start this build with, for example:" >&2
     echo "  TASK=openclip-query" >&2
     echo "  TASK=query-ranking" >&2

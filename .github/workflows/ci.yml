@@ -13,7 +13,74 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  scope:
+    runs-on: ubuntu-latest
+    outputs:
+      site: ${{ steps.diff.outputs.site }}
+      service: ${{ steps.diff.outputs.service }}
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: diff
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: bash .github/ci-scope.sh "$BASE" >> "$GITHUB_OUTPUT"
+
+  website:
+    needs: scope
+    if: needs.scope.outputs.site == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5
+        with:
+          persist-credentials: false
+      - name: Package public files and test the extracted site
+        run: |
+          bash website/tests/ci-scope.sh
+          bash website/tests/package.sh "$RUNNER_TEMP/site.tar.gz"
+          mkdir "$RUNNER_TEMP/site"
+          tar xzf "$RUNNER_TEMP/site.tar.gz" -C "$RUNNER_TEMP/site"
+          npm install --prefix "$RUNNER_TEMP/tools" --ignore-scripts --no-save playwright@1.63.0
+          "$RUNNER_TEMP/tools/node_modules/.bin/playwright" install --with-deps chromium
+          SITE_ROOT="$RUNNER_TEMP/site" NODE_PATH="$RUNNER_TEMP/tools/node_modules" node website/tests/browser.cjs
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: dsvire-site-${{ github.sha }}
+          path: ${{ runner.temp }}/site.tar.gz
+          if-no-files-found: error
+          retention-days: 14
+
+  # Stable branch-protection name. A cancelled or unexpectedly skipped job fails.
   test:
+    if: always()
+    needs: [scope, website, service]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require every selected check
+        env:
+          SCOPE: ${{ needs.scope.result }}
+          SITE: ${{ needs.scope.outputs.site }}
+          SERVICE: ${{ needs.scope.outputs.service }}
+          SITE_RESULT: ${{ needs.website.result }}
+          SERVICE_RESULT: ${{ needs.service.result }}
+        run: |
+          test "$SCOPE" = success
+          [[ "$SITE" == true || "$SERVICE" == true ]]
+          check() {
+            case "$1:$2" in
+              true:success|false:skipped) return 0 ;;
+              *) echo "Unexpected job result $1:$2"; exit 1 ;;
+            esac
+          }
+          check "$SITE" "$SITE_RESULT"
+          check "$SERVICE" "$SERVICE_RESULT"
+
+  service:
+    needs: scope
+    if: needs.scope.outputs.service == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

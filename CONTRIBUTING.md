@@ -48,6 +48,27 @@ For changes to the public examples, follow the [website checks](website/README.m
 See [Usage](docs/USAGE.md) for dependency updates and optional model setup.
 For release checks, see [the verification commands](README.md#reproduce-the-release-gate).
 
+## Which checks run?
+
+GitHub Actions reports one required result named `test`. A failed, cancelled
+or missing selected job blocks the merge.
+
+| Change | Required jobs |
+| --- | --- |
+| Website, README, changelog, contribution guide or issue and PR templates | Static archive and Chromium tests |
+| Service code, dependencies, packaging or an unclassified path | Full service checks including dependency audits and container tests |
+| Website and service together, CI maintenance alone or unknown base | Both |
+
+The [scope script](.github/ci-scope.sh) compares the base and merged trees.
+For a local check, run `bash .github/ci-scope.sh "$(git rev-parse origin/main)"`
+after committing your changes. The [website guide](website/README.md) explains
+how to reproduce the browser job. A passing website job does not qualify a
+service release. Version tags still use the [release workflow](.github/workflows/release.yml).
+
+Buildkite webhooks validate the static package without accessing the private
+benchmark corpus. Manual benchmark builds require `TASK=openclip-query` or
+`TASK=query-ranking`. Missing and unknown manual tasks fail.
+
 ## Open a pull request
 
 Keep the change focused. Explain what a caller will observe, link the issue
