@@ -57,7 +57,7 @@ or missing selected job blocks the merge.
 | --- | --- |
 | Website, README, changelog, contribution guide or issue and PR templates | Static archive and Chromium tests |
 | Service code, dependencies, packaging or an unclassified path | Full service checks including dependency audits and container tests |
-| Website and service together, CI maintenance alone or unknown base | Both |
+| Website and service together, shared CI changes or unknown base | Both |
 
 The [scope script](.github/ci-scope.sh) compares the base and merged trees.
 For a local check, run `bash .github/ci-scope.sh "$(git rev-parse origin/main)"`
@@ -66,7 +66,7 @@ how to reproduce the browser job. A passing website job does not qualify a
 service release. Version tags still use the [release workflow](.github/workflows/release.yml).
 
 Buildkite webhooks validate the static package without accessing the private
-benchmark corpus. Manual benchmark builds require `TASK=openclip-query` or
+benchmark corpus. Manual UI or API benchmark builds require `TASK=openclip-query` or
 `TASK=query-ranking`. Missing and unknown manual tasks fail.
 
 ## Open a pull request

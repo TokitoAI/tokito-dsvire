@@ -33,3 +33,31 @@ check "$(git rev-parse HEAD^)" true true
 touch .github/workflows/ci.yml
 commit
 check "$(git rev-parse HEAD^)" true true
+check "$base" true true
+git reset -q --hard "$base"
+mkdir -p website
+touch website/index.html
+commit
+for path in .github/ci-scope.sh .buildkite/upload.sh; do
+  mkdir -p "$(dirname "$path")"
+  touch "$path"
+  commit
+  check "$base" true true
+  git reset -q --hard HEAD^
+done
+
+# Exercise dispatch without a real agent or access to any benchmark data.
+cd "$(dirname "$script")/.."
+export PATH="$tmp:$PATH"
+printf '%s\n' '#!/bin/sh' 'echo "$*" > "$DISPATCH"' >"$tmp/buildkite-agent"
+chmod +x "$tmp/buildkite-agent"
+export DISPATCH="$tmp/dispatch" BUILDKITE_PULL_REQUEST=123
+BUILDKITE_SOURCE=webhook TASK=query-ranking bash .buildkite/upload.sh >/dev/null
+[[ ! -e "$DISPATCH" ]]
+for task in '' unknown; do
+  if BUILDKITE_SOURCE=ui TASK="$task" bash .buildkite/upload.sh 2>/dev/null; then exit 1; fi
+done
+for task in openclip-query query-ranking; do
+  BUILDKITE_SOURCE=ui TASK="$task" bash .buildkite/upload.sh
+  [[ $(cat "$DISPATCH") == "pipeline upload .buildkite/benchmark-$task.yml" ]]
+done
