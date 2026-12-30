@@ -5,6 +5,11 @@ All notable changes to DS-ViRe are recorded here. Releases use immutable
 
 ## Unreleased
 
+### Website and operator bookmarks
+
+- Explore example pinouts, source regions and evidence JSON at `/`. The example runs locally without a PDF or credentials.
+- Move the Symbol Studio bookmark to `/studio`. Its authenticated `POST /v1/symbols` request is unchanged.
+
 ### Dependency audit fixes
 
 - Upgrade pillow 13.0.0, pypdf 6.21.4, filelock 4.3.2, urllib3 2.8.0, certifi 2026.11.20, setuptools 84.2.1 (test extra) and pin `transformers==5.17.0` (fixes PYSEC-2026-4174) so the required `pip-audit` step passes. No audit step, ignore or test is removed.

@@ -208,10 +208,85 @@ def test_hybrid_query_body_is_bounded(tmp_path: Path) -> None:
 
 def test_symbol_studio_page_is_public(tmp_path: Path) -> None:
     with TestClient(api.create_app(_config(tmp_path))) as client:
-        response = client.get("/")
+        response = client.get("/studio")
     assert response.status_code == 200
     assert "text/html" in response.headers["content-type"]
     assert "Compile symbol" in response.text
+
+
+def test_landing_page_is_public_and_has_csp(tmp_path: Path) -> None:
+    with TestClient(api.create_app(_config(tmp_path))) as client:
+        response = client.get("/")
+    assert response.status_code == 200
+    assert "text/html" in response.headers["content-type"]
+    assert "Find the right figure in a datasheet." in response.text
+    assert response.headers["content-security-policy"].startswith("default-src 'none'")
+    assert "script-src 'self'" in response.headers["content-security-policy"]
+
+
+def test_studio_page_carries_no_csp(tmp_path: Path) -> None:
+    # CSP is scoped to the landing page only; the legacy studio keeps its inline
+    # styles and Google Fonts working unchanged.
+    with TestClient(api.create_app(_config(tmp_path))) as client:
+        response = client.get("/studio")
+    assert response.status_code == 200
+    assert "content-security-policy" not in response.headers
+
+
+def test_assets_are_served_with_sane_mime(tmp_path: Path) -> None:
+    expected = {
+        "/assets/site.css": "text/css",
+        "/assets/app.js": "text/javascript",
+        "/assets/bench-data.js": "text/javascript",
+        "/assets/tokito-mark.svg": "image/svg+xml",
+        "/assets/ibm-plex-sans-400.woff2": "font/woff2",
+        "/assets/ibm-plex-OFL.txt": "text/plain",
+    }
+    with TestClient(api.create_app(_config(tmp_path))) as client:
+        for path, media in expected.items():
+            response = client.get(path)
+            assert response.status_code == 200, path
+            assert response.headers["content-type"].split(";", 1)[0] == media, path
+
+
+def test_assets_do_not_leak_outside_the_assets_directory(tmp_path: Path) -> None:
+    with TestClient(api.create_app(_config(tmp_path))) as client:
+        assert client.get("/assets/not-there.css").status_code == 404
+        assert client.get("/assets/sub/app.js").status_code == 404
+
+
+def test_public_site_inventory_is_explicit() -> None:
+    from dsvire import site
+
+    root = site.site_root()
+    assert {p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file()} == {
+        "index.html",
+        *("assets/" + name for name in site.PUBLIC_ASSETS),
+    }
+
+
+def test_unlisted_files_are_private(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from dsvire import site
+
+    monkeypatch.setattr(site, "site_root", lambda: tmp_path)
+    (tmp_path / "assets").mkdir()
+    (tmp_path / "assets/notes.txt").write_text("private", encoding="utf-8")
+    assert site.resolve_asset("notes.txt") is None
+
+
+def test_asset_resolution_rejects_traversal(tmp_path: Path) -> None:
+    from dsvire import site
+
+    for name in ("", "../index.html", "../../etc/passwd", "a/../../index.html", "/etc"):
+        assert site.resolve_asset(name) is None, name
+    assert site.resolve_asset("site.css") is not None
+
+
+def test_public_site_routes_need_no_auth(tmp_path: Path) -> None:
+    with TestClient(api.create_app(_config(tmp_path))) as client:
+        assert client.get("/").status_code == 200
+        assert client.get("/studio").status_code == 200
+        assert client.get("/assets/site.css").status_code == 200
 
 
 def test_compile_symbol_requires_bearer(tmp_path: Path) -> None:

@@ -1,50 +1,61 @@
 # DS-ViRe
 
-**Figure-level retrieval for semiconductor datasheets.**
+**Find the pinout, pin table and package for an exact orderable part in a semiconductor datasheet.**
+DS-ViRe returns cropped figures with page numbers, coordinates and SHA-256
+hashes. You can trace a pin assignment back to the document and inspect the
+evidence before you use it in a schematic.
 
-DS-ViRe finds the exact pinout, pin-function table, package drawing, timing
-diagram, curve, or application circuit an engineer needs—and returns it as
-typed, hash-bound evidence instead of an ungrounded answer or an entire PDF
-page.
+[Evidence explorer](https://dsvire.tokito.dev/) · [Quick start](#quick-start) · [Extract evidence](#extract-evidence-from-a-pdf) · [Results](#measured-baseline) · [Contributing](CONTRIBUTING.md) · [Apache 2.0](LICENSE)
 
-![DS-ViRe technical hero](docs/assets/hero-background.png)
+![TPS5430 pinout and pin table alongside the compiled schematic symbol](docs/assets/product-workflow.png)
 
-## From datasheet evidence to a usable symbol
+The crops on the left come from page 3 of the Texas Instruments TPS5430
+datasheet. The right side shows the rendered `symbol.tokito_sym` file.
+In this [Tokito workflow](docs/TOKITO_SYMBOL_PIPELINE.md), DS-ViRe locates
+the evidence, Tokito's extractor reads approved crops and a Rust compiler
+generates the symbol geometry.
 
-![Actual TPS5430 datasheet regions becoming the compiled Tokito symbol](docs/assets/product-workflow.png)
+The [website](website/README.md) includes three interactive examples and a package mismatch. They run locally in your browser with illustrative data. No PDF or API key is required.
 
-The left side contains the actual pinout and pin-function-table crops retrieved
-from page 3 of the official TPS5430 datasheet. The right side is rendered from
-the exact compiled `symbol.tokito_sym` artifact—not a hand-redrawn symbol.
-DS-ViRe owns retrieval and provenance; Tokito's extractor reads approved crops,
-and deterministic Rust code owns symbol geometry and serialization.
+## Quick start
 
-## Why DS-ViRe
-
-Text-only RAG works poorly when the answer is a drawing. Page-level visual
-retrieval improves recall, but an engineer still needs the exact figure and its
-identity context. DS-ViRe narrows the unit of retrieval to figures and tables,
-then binds every result to:
-
-- the exact datasheet hash and part identity;
-- a page and normalized bounding box;
-- a typed region and crop hash;
-- an explicit verification method and score meaning.
-
-Callers cannot turn heuristic similarity into publication authority. Unknown,
-ambiguous, malformed, or mismatched inputs stop at a typed boundary.
-
-## Install
-
-Requires Python 3.11+ and [uv](https://docs.astral.sh/uv/) 0.12.3.
+Use Python 3.11+ and [uv](https://docs.astral.sh/uv/). From a source
+checkout, install the locked dependencies once. This step may need network
+access.
 
 ```bash
 git clone https://github.com/TokitoAI/tokito-dsvire.git
 cd tokito-dsvire
-uv sync --locked --extra test
+uv sync --locked
 ```
 
-Extract evidence from a local datasheet:
+### Score a sample ranking offline
+
+Run these commands from the repository root. They use the checked-in
+rankings and relevance judgments. No PDF, model download, GPU or account
+is needed.
+
+```bash
+uv run --offline --frozen --no-sync python scripts/evaluate_query_rankings.py \
+  evaluation/results/query-ranking-canary.v1.json --json-out artifacts/scores.json
+uv run --offline --frozen --no-sync python -c "import json; print(json.load(open('artifacts/scores.json'))['metrics'])"
+```
+
+Expect `queries` to be **90** and both `ndcg_at_5` and `recall_at_5` to
+be **1.0**. Compare [the reference report](examples/query-ranking-canary.json)
+with `artifacts/scores.json` to inspect individual query results. The sample
+puts known relevant regions first by construction. It checks the evaluator.
+For measured model performance, see [the benchmark](#measured-baseline).
+
+### Extract evidence from a PDF
+
+The installed `tokito-dsvire` package includes the `dsvire` CLI. The scoring
+scripts, registries and example reports above are only in the source tree.
+If you already installed the package in an active Python environment, run
+`dsvire` directly in place of `uv run --frozen --no-sync dsvire`.
+
+Supply your own local PDF. This example expects a TPS5430 datasheet saved
+as `datasheet.pdf`. For another part, change all three identity fields.
 
 ```bash
 uv run --frozen --no-sync dsvire extract-evidence datasheet.pdf \
@@ -54,17 +65,25 @@ uv run --frozen --no-sync dsvire extract-evidence datasheet.pdf \
   --out ./artifacts
 ```
 
-DS-ViRe never infers the requested identity from a filename. Manufacturer, MPN,
-and package are caller hypotheses that must be independently grounded in the
-document.
+On success, the CLI prints JSON and writes a pack under `artifacts/` with
+`evidence.json` and three WebP crops. Each entry in `regions` records a
+one-based page, normalized bounding box, crop hash and verification method.
+
+The extractor checks the manufacturer, exact part number and associated
+package against text in the PDF. It can reject scans without readable text,
+ambiguous package options or an unsupported layout. The filename supplies
+no evidence. Region scores are heuristic and cannot tell you how likely it is
+that a pin assignment is correct. Review the crops before using them.
 
 ## Use as a private service
 
 ```bash
 export DSVIRE_ENVIRONMENT=production
-export DSVIRE_SERVICE_TOKEN="replace-with-at-least-32-random-bytes"
+export DSVIRE_SERVICE_TOKEN="$(uv run --frozen --no-sync python -c 'import secrets; print(secrets.token_hex(32))')"
 uv run --frozen --no-sync uvicorn dsvire.api:app --host 127.0.0.1 --port 8081
 ```
+
+Open [Symbol Studio](http://127.0.0.1:8081/studio) on this local service to work with your own document. Keep the token private.
 
 Send raw `application/pdf` bytes to `POST /v1/evidence/symbol` with exact
 `manufacturer`, `mpn`, and `package` query parameters and a bearer token.
@@ -97,24 +116,18 @@ content- and model-versioned; late-interaction MaxSim is bounded to a small
 candidate set. The complete design and SLO rationale are in the
 [Technical Architecture](docs/TECHNICAL_BIBLE.md).
 
-The standalone runtime already provides authenticated, tenant-scoped durable
-PDF jobs, cancellation, replayable SSE progress, and integrity-verified bundle
-downloads. The remaining product target adds symbol review/correction, the
-dedicated MCP and hosted web surfaces, and a contract-equivalent self-hosted
-operator workflow. Tokito is a first-class client, not the only execution path.
-Postgres owns durable workflow and catalog state; object storage owns source and
-artifact bytes; Qdrant owns rebuildable retrieval indexes; Redis-compatible
-infrastructure is ephemeral acceleration; verified immutable SQLite packs
-remain the catalog delivery and rollback format. See the
-[Standalone Service Architecture](docs/SERVICE_ARCHITECTURE.md). The data plane
-and authenticated HTTP API are live at `dsvire.tokito.dev`; the hosted review
-application, dedicated MCP surface, and self-hosted product profile remain open.
+The standalone service supports tenant-scoped PDF jobs, cancellation,
+replayable progress events and integrity-checked bundle downloads. See
+[Standalone service architecture](docs/SERVICE_ARCHITECTURE.md) for storage,
+indexing and deployment details.
 
 ## Measured baseline
 
 ![Development retrieval benchmark](docs/assets/benchmark-overview.svg)
 
-Current evidence is useful but not a production-accuracy claim:
+The held-out run accepted no wrong figures or identities, but covered only
+46.7% of positives. That fell short of the 50% publication threshold.
+The development scores below measure ranking on a separate candidate set.
 
 | Measurement | Result | Scope |
 |---|---:|---|
@@ -145,8 +158,7 @@ held-out quality gates. Cycle v4 stays frozen; do not substitute a mirror for
 MMA8451Q.
 
 See [Project status](docs/STATUS.md) for supported capabilities and remaining
-gates. The [GitHub project](https://github.com/orgs/TokitoAI/projects/1) is the
-live roadmap.
+gates. Follow [open issues](https://github.com/TokitoAI/tokito-dsvire/issues) for current work.
 
 ## Documentation
 
@@ -162,7 +174,10 @@ live roadmap.
 
 ## Reproduce the release gate
 
+From the source checkout, install the test tools before running the verifier.
+
 ```bash
+uv sync --locked --extra test
 uv run --frozen --no-sync python scripts/generate_docs_assets.py
 uv run --frozen --no-sync python scripts/verify_release.py \
   --json-out release-verification.json
@@ -174,7 +189,7 @@ licenses, package construction, and known vulnerabilities.
 
 ## License
 
-Apache-2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
+Apache-2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE). See also [third-party notices](THIRD_PARTY_NOTICES.md).
 
 Manufacturer PDFs and model weights are download-only and are never
 redistributed by this repository. The workflow image includes only the two

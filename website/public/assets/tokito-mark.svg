@@ -1,0 +1,11 @@
+<svg viewBox="0 0 178 190" xmlns="http://www.w3.org/2000/svg" fill="none">
+  <path d="M26.36.92C11.072.92.88 13.268.88 31.3v127.4c0 18.032 12.544 30.38 30.772 30.38H39.1c19.992 0 35.868-16.072 35.868-36.848 0-9.212-4.704-16.856-12.936-21.756-11.76-7.056-17.836-17.64-17.836-29.988 0-15.876 10.388-28.616 25.872-34.496 4.704-1.764 6.272-7.056 3.528-11.172L50.664 17.776C45.568 7.388 38.512.92 26.36.92Z" fill="url(#a)"/>
+  <path d="M151.8.92c15.092 0 25.48 12.348 25.48 30.38v127.4c0 18.032-12.544 30.38-30.772 30.38h-6.86c-21.168 0-37.24-16.66-37.24-37.632 0-4.508 2.352-7.84 6.468-9.604 15.68-6.664 25.676-22.344 25.676-41.356 0-18.62-9.996-33.32-24.892-40.376-4.508-2.156-5.684-7.448-2.94-11.368l21.952-32.732C133.964 6.604 141.608.92 151.8.92Z" fill="url(#b)"/>
+  <circle cx="89.08" cy="100.88" r="50.568" fill="#fff"/>
+  <circle cx="89.08" cy="100.88" r="25.872" fill="url(#c)"/>
+  <defs>
+    <linearGradient id="a" x1="2.84" y1=".92" x2="73.4" y2="189.08" gradientUnits="userSpaceOnUse"><stop stop-color="#08C9AA"/><stop offset="1" stop-color="#18B995"/></linearGradient>
+    <linearGradient id="b" x1="108.68" y1="2.88" x2="177.28" y2="189.08" gradientUnits="userSpaceOnUse"><stop stop-color="#6E67FF"/><stop offset="1" stop-color="#3440E4"/></linearGradient>
+    <radialGradient id="c"><stop stop-color="#6E67FF"/><stop offset="1" stop-color="#4E56ED"/></radialGradient>
+  </defs>
+</svg>

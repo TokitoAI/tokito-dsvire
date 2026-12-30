@@ -22,12 +22,13 @@ from fastapi import (
     Request,
     UploadFile,
 )
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, Response
 
 from . import __version__
 from .config import ServiceConfig
 from .pipeline import DatasheetIdentity, IdentityAmbiguous, IdentityHint, RetrievalError
 from .query_worker import QueryRejected, run_query_job
+from .site import PUBLIC_ASSETS, resolve_asset, site_root
 from .trace import TraceContext
 from .worker import WorkerError, WorkerLimits, WorkerTimeout, run_pdf_job, run_symbol_job
 
@@ -57,9 +58,37 @@ def _page_html() -> str:
     return (Path(__file__).resolve().parent / "static" / "index.html").read_text(encoding="utf-8")
 
 
+#: CSP for the public landing page only. The page loads styles, a module script,
+#: images and fonts from its own origin (``/assets/``) and nothing else, so every
+#: directive is closed to ``'self'`` or ``'none'``.
+_LANDING_CSP = (
+    "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; "
+    "font-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; "
+    "frame-ancestors 'none'"
+)
+
+
 @router.get("/", response_class=HTMLResponse)
+def landing_page() -> HTMLResponse:
+    content = (site_root() / "index.html").read_text(encoding="utf-8")
+    return HTMLResponse(content, headers={"Content-Security-Policy": _LANDING_CSP})
+
+
+@router.get("/studio", response_class=HTMLResponse)
 def symbol_studio() -> HTMLResponse:
     return HTMLResponse(_page_html())
+
+
+@router.get("/assets/{asset_path}")
+def asset(asset_path: str) -> Response:
+    target = resolve_asset(asset_path)
+    if target is None:
+        raise HTTPException(status_code=404, detail="not found")
+    return Response(
+        target.read_bytes(),
+        media_type=PUBLIC_ASSETS[asset_path],
+        headers={"X-Content-Type-Options": "nosniff"},
+    )
 
 
 @router.get("/v1/ready")

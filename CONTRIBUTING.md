@@ -1,22 +1,63 @@
-# Contributing
+# Contributing to DS-ViRe
 
-Thanks for interest in tokito-dsvire. Please follow the
-[Code of Conduct](CODE_OF_CONDUCT.md).
+You can start by reproducing a retrieval failure, improving a CLI example or
+adding a regression test. Please follow the [Code of Conduct](CODE_OF_CONDUCT.md).
+Report vulnerabilities privately via the [security policy](SECURITY.md).
 
-## Before you write code
+## Before you start
 
-1. Read [`docs/TECHNICAL_BIBLE.md`](docs/TECHNICAL_BIBLE.md). That doc is the contract.
-2. Open an issue for design changes (new index units, model swaps, pack format breaks).
-3. Check the project board and open an issue before substantial design changes.
-4. Do not mutate frozen retrieval-cycle files (`evaluation/retrieval_cycle_v2_*`
-   through `v4_*`). Cycle v5 is the live plan; query text is human-only.
+- Search [existing issues](https://github.com/TokitoAI/tokito-dsvire/issues).
+  For a new indexing unit, model change or incompatible pack format, open
+  an issue first and describe the impact on existing consumers.
+- Read the relevant [architecture](docs/TECHNICAL_BIBLE.md) and
+  [contracts](docs/CONTRACTS.md). For a retrieval bug, include the expected
+  region, page, part number and package when public. A synthetic reproduction
+  or public manufacturer URL and document hash helps others check the result.
+- Keep credentials, signed URLs, private paths, PDF files, model weights
+  and generated packs out of issues, logs and commits.
 
-## PRs
+## Set up and test
 
-- Keep PRs focused.
-- Do not commit datasheet PDFs, packs, or API keys.
-- If you change architecture or SLOs, update the technical bible in the same PR.
-- Prefer reproduce scripts for any number you claim in a table or README.
+Fork the repository and clone your fork. From its root, use Python 3.11+
+and [uv](https://docs.astral.sh/uv/) with the committed lockfile.
+
+```bash
+uv sync --locked --extra test
+uv run --frozen --no-sync pytest -q tests/test_query_ranking.py
+```
+
+The ranking tests exercise the offline evaluator in the
+[quick start](README.md#quick-start). Choose the test file that covers your
+change. For a bug fix, add a test that fails before the fix and passes after it.
+
+```bash
+uv run --frozen --no-sync ruff check .
+uv run --frozen --no-sync ruff format --check .
+uv run --frozen --no-sync mypy src
+```
+
+Run the full suite with the visual extra, which supplies the process monitor
+used in the resource tests.
+
+```sh
+uv sync --locked --extra test --extra visual
+uv run --frozen --no-sync pytest -q
+```
+
+For changes to the public examples, follow the [website checks](website/README.md#preview-and-test).
+See [Usage](docs/USAGE.md) for dependency updates and optional model setup.
+For release checks, see [the verification commands](README.md#reproduce-the-release-gate).
+
+## Open a pull request
+
+Keep the change focused. Explain what a caller will observe, link the issue
+and list the checks you ran and any you skipped. Update the architecture
+document for changes to the design or service objectives. Include reproduction
+commands and the exact split and candidate set for benchmark claims.
+
+Preserve the frozen [evaluation](evaluation/README.md) files for cycles v2
+through v4. Only human authors may write cycle v5 query text. Keep sealed
+queries and judgments out of public reports and examples.
 
 ## Dataset contributions
 
@@ -37,8 +78,7 @@ and open an issue before a bulk acquisition.
 - Quarantine malformed, encrypted, repaired, duplicate, off-domain, or
   identity-ambiguous inputs instead of silently admitting them.
 
-Corpus work is tracked on the Tokito product board through
-[Tokito issue #479](https://github.com/TokitoAI/tokito/issues/479).
+For corpus proposals, [open a public issue](https://github.com/TokitoAI/tokito-dsvire/issues/new/choose) with provenance and licensing details.
 
 ## License
 

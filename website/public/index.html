@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>DS-ViRe by Tokito · Find figures in semiconductor datasheets</title>
+    <meta
+      name="description"
+      content="Find the pinout, table or drawing for an exact part and package. Explore an example evidence record and run DS-ViRe locally."
+    />
+    <link rel="canonical" href="https://dsvire.tokito.dev/" />
+    <meta name="color-scheme" content="dark light" />
+    <meta property="og:title" content="DS-ViRe · Datasheet figure retrieval" />
+    <meta
+      property="og:description"
+      content="Trace a pinout or table back to the part, package and page it came from."
+    />
+    <meta property="og:url" content="https://dsvire.tokito.dev/" />
+    <meta property="og:type" content="website" />
+    <link rel="icon" href="/assets/tokito-mark.svg" />
+    <link rel="stylesheet" href="/assets/site.css" />
+    <script type="module" src="/assets/app.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-header wrap">
+      <a class="brand" href="/"
+        ><img src="/assets/tokito-mark.svg" width="24" height="26" alt="" />Tokito DS-ViRe</a
+      >
+      <button class="button" id="menu" aria-expanded="false" aria-controls="nav" hidden>Menu</button>
+      <nav id="nav" aria-label="Main">
+        <a href="#explore">Explore</a><a href="#start">Quick start</a><a href="#results">Evaluation</a
+        ><a href="https://github.com/TokitoAI/tokito-dsvire/blob/main/docs/USAGE.md">Docs ↗</a>
+      </nav>
+      <a class="button github" href="https://github.com/TokitoAI/tokito-dsvire">GitHub ↗</a>
+    </header>
+    <main id="main">
+      <section class="hero wrap">
+        <h1>Find the right figure in a datasheet.</h1>
+        <div>
+          <p class="lede">
+            DS-ViRe checks the part number and package, then finds pinouts, tables and drawings. Each
+            result points back to the exact region on the source page.
+          </p>
+          <div class="actions">
+            <a class="button button-primary" href="#start">Run locally ↓</a
+            ><a class="button" href="https://github.com/TokitoAI/tokito-dsvire/tree/main/examples"
+              >View examples ↗</a
+            >
+          </div>
+        </div>
+      </section>
+      <section class="bench-section wrap" id="explore" aria-label="Explore sample evidence">
+        <div class="bench">
+          <div class="toolbar">
+            <h2>Evidence explorer</h2>
+            <div id="parts" role="group" aria-label="Example part"></div>
+          </div>
+          <noscript
+            ><p>
+              For example, LM358DR in SOIC-8 has its first output at pin 1. Requesting TSSOP-8 instead
+              would withhold the result because the package differs. Enable JavaScript to explore the
+              sample regions.
+            </p></noscript
+          >
+          <div id="explorer" hidden>
+            <div class="stage">
+              <div class="stage-head"><strong id="part"></strong><span id="package"></span></div>
+              <div id="drawing"></div>
+              <div id="legend"></div>
+            </div>
+            <div class="record">
+              <div class="views" role="group" aria-label="Evidence view">
+                <button aria-pressed="true">Pin table</button><button aria-pressed="false">Source</button
+                ><button aria-pressed="false">JSON</button>
+              </div>
+              <div id="detail"></div>
+            </div>
+          </div>
+          <div class="note">
+            <span>Illustrative data · No upload or live inference</span
+            ><span id="status" role="status"></span>
+          </div>
+        </div>
+      </section>
+      <section class="wrap split" id="start">
+        <div id="docs">
+          <h2>Try your own PDF</h2>
+          <p>
+            Run DS-ViRe on your machine with Python 3.11+ and
+            <a href="https://docs.astral.sh/uv/">uv</a>. Use a datasheet you have permission to process.
+          </p>
+          <p>
+            This example expects a TPS5430DDAR datasheet in the repository root. For a different part,
+            change the filename, manufacturer, orderable part number and package together.
+          </p>
+          <a href="https://github.com/TokitoAI/tokito-dsvire/blob/main/docs/USAGE.md"
+            >Read the CLI guide ↗</a
+          >
+        </div>
+        <div class="terminal">
+          <div class="toolbar">
+            <span>Shell</span><button class="button" id="copy" hidden>Copy commands</button>
+          </div>
+          <pre><code id="command">git clone https://github.com/TokitoAI/tokito-dsvire.git
+cd tokito-dsvire
+uv sync --locked
+uv run --frozen --no-sync dsvire extract-evidence datasheet.pdf \
+  --manufacturer "Texas Instruments" \
+  --mpn TPS5430DDAR \
+  --package SO-PowerPAD-8 \
+  --out ./artifacts</code></pre>
+        </div>
+      </section>
+      <section class="wrap split">
+        <h2>What comes back?</h2>
+        <div class="steps">
+          <h3>01　Part identity</h3>
+          <p>
+            One datasheet can cover several packages. If the requested part and package cannot be
+            verified, extraction stops. Try “Mismatch” in the <a href="#explore">explorer</a>.
+          </p>
+          <h3>02　Figure location</h3>
+          <p>
+            For each accepted region, the evidence pack records its type, page and bounding box. Use
+            those coordinates to highlight the figure on the original page.
+          </p>
+          <h3>03　Source verification</h3>
+          <p>
+            Compare the SHA-256 hashes of the document and crop before reusing a result. A revised PDF
+            can move a table even when the part number stays the same.
+          </p>
+        </div>
+      </section>
+      <section class="wrap split" id="results">
+        <div>
+          <h2>Retrieval results</h2>
+          <p>
+            How often did the right figure appear in the first five results? The development benchmark
+            tested 90 queries against 209 candidates.
+          </p>
+          <a href="https://github.com/TokitoAI/tokito-dsvire/blob/main/evaluation/README.md"
+            >Evaluation protocol ↗</a
+          >
+        </div>
+        <div class="scores">
+          <h3>ColSmol · development set</h3>
+          <label
+            >Recall at 5 <strong>0.544</strong><meter min="0" max="1" value=".544">0.544</meter></label
+          >
+          <label
+            >nDCG at 5 <strong>0.417</strong><meter min="0" max="1" value=".417">0.417</meter></label
+          >
+          <p>
+            On a separate held-out set, the system accepted no incorrect figures or identities. It
+            covered 46.7% of positive cases, below the 50% release threshold.
+          </p>
+        </div>
+      </section>
+    </main>
+    <footer class="wrap">
+      <a class="brand" href="https://tokito.dev"
+        ><img src="/assets/tokito-mark.svg" width="20" alt="" />Tokito</a
+      ><a href="https://github.com/TokitoAI/tokito-dsvire/blob/main/LICENSE">Apache 2.0</a
+      ><a href="https://github.com/TokitoAI/tokito-dsvire/blob/main/CONTRIBUTING.md">Contribute</a
+      ><a href="https://github.com/TokitoAI/tokito-dsvire/security/policy">Security</a>
+    </footer>
+  </body>
+</html>

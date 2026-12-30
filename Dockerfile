@@ -11,6 +11,7 @@ COPY requirements/runtime.lock ./requirements/runtime.lock
 RUN python -m pip install --no-cache-dir --no-compile --require-hashes -r requirements/runtime.lock \
     && python -m pip check
 COPY src ./src
+COPY website/public ./src/dsvire/static/site
 COPY fixtures/robustness ./fixtures/robustness
 COPY scripts/evaluate_robustness.py ./scripts/evaluate_robustness.py
 COPY policy ./policy
