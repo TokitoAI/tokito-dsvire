@@ -13,9 +13,10 @@ commit() { git add -A; git commit -qm test; }
 check() {
   local actual
   actual=$(bash "$script" "$1")
-  [[ "$actual" == "$(printf 'site=%s\nservice=%s' "$2" "$3")" ]] || { echo "Wrong scope: $actual"; exit 1; }
+  [[ "$actual" == "$(printf 'site=%s\nservice=%s\nci=%s' "$2" "$3" "${4:-false}")" ]] || { echo "Wrong scope: $actual"; exit 1; }
 }
 mkdir -p website src .github/workflows
+printf 'jobs:\n  test:\n    runs-on: ubuntu-latest\n    steps: []\n' >.github/workflows/ci.yml
 touch src/main.py
 commit
 base=$(git rev-parse HEAD)
@@ -30,10 +31,13 @@ check "$base" true true
 git mv src/main.py website/moved.py
 commit
 check "$(git rev-parse HEAD^)" true true
-touch .github/workflows/ci.yml
+sed -i 's/test:/qualification:/' .github/workflows/ci.yml
 commit
-check "$(git rev-parse HEAD^)" true true
-check "$base" true true
+check "$(git rev-parse HEAD^)" true false true
+check "$base" true true true
+echo '      # changed service steps' >>.github/workflows/ci.yml
+commit
+check "$(git rev-parse HEAD^)" true true true
 git reset -q --hard "$base"
 mkdir -p website
 touch website/index.html
@@ -42,7 +46,7 @@ for path in .github/ci-scope.sh .buildkite/upload.sh; do
   mkdir -p "$(dirname "$path")"
   touch "$path"
   commit
-  check "$base" true true
+  check "$base" true false true
   git reset -q --hard HEAD^
 done
 

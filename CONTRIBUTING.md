@@ -57,7 +57,9 @@ or missing selected job blocks the merge.
 | --- | --- |
 | Website, README, changelog, contribution guide or issue and PR templates | Static archive and Chromium tests |
 | Service code, dependencies, packaging or an unclassified path | Full service checks including dependency audits and container tests |
-| Website and service together, shared CI changes or unknown base | Both |
+| Website and service together or unknown base | Both |
+| Shared CI routing or Buildkite dispatch | Archive, Chromium, routing tests and the full Python test suite |
+| Changes to the qualification runner or steps | All of the above, including the full service audit |
 
 The [scope script](.github/ci-scope.sh) compares the base and merged trees.
 For a local check, run `bash .github/ci-scope.sh "$(git rev-parse origin/main)"`
