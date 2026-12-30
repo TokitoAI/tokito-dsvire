@@ -1,11 +1,15 @@
 const { chromium } = require("playwright"),
   assert = require("node:assert");
+async function checkDrawing(page) {
+  const box = await page.locator("#drawing svg").boundingBox();
+  assert(box.y >= 0 && box.y + box.height <= page.viewportSize().height, JSON.stringify(box));
+}
 (async () => {
   const b = await chromium.launch({});
   try {
     for (let width of [1280, 390, 320, 760, 900]) {
       const page = await b.newPage({
-        viewport: { width, height: 960 },
+        viewport: { width, height: width === 320 ? 568 : 960 },
         colorScheme: width === 390 ? "light" : "dark",
         reducedMotion: "reduce",
       });
@@ -32,7 +36,10 @@ const { chromium } = require("playwright"),
       for (const button of await page.locator("#parts button").all()) {
         await button.click();
         if (await page.locator(".row").count()) {
-          await page.locator(".row").last().click();
+          const lastPin = page.locator(".row").last();
+          if (width === 320) await lastPin.evaluate((el) => el.scrollIntoView({ block: "end" }));
+          await lastPin.click();
+          if (width === 320) await checkDrawing(page);
           assert.match(await page.innerText("#status"), /Pin 8/);
         } else assert.equal(await page.innerText("#status"), "No match");
         for (const v of [1, 2, 0]) {
@@ -40,10 +47,13 @@ const { chromium } = require("playwright"),
           assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
           if (v === 1 && (await page.locator(".region").count())) {
             assert.equal(await page.locator(".region").count(), 3);
-            await page.locator(".region").last().focus();
+            const lastRegion = page.locator(".region").last();
+            if (width === 320) await lastRegion.evaluate((el) => el.scrollIntoView({ block: "end" }));
+            await lastRegion.focus();
             await page.keyboard.press("Enter");
             assert.match(await page.innerText("#status"), /example 3/);
             assert.match(await page.innerText("#legend"), /Bounds/);
+            if (width === 320) await checkDrawing(page);
           }
           if (v === 2) assert(JSON.parse(await page.innerText("#detail pre")).demo_only);
         }
