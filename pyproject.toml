@@ -34,8 +34,7 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://dsvire.tokito.dev"
-Source = "https://github.com/TokitoAI/tokito-dsvire"
+Homepage = "https://github.com/TokitoAI/tokito-dsvire"
 Issues = "https://github.com/TokitoAI/tokito-dsvire/issues"
 Documentation = "https://github.com/TokitoAI/tokito-dsvire/blob/main/docs/USAGE.md"
 Changelog = "https://github.com/TokitoAI/tokito-dsvire/blob/main/CHANGELOG.md"
@@ -99,7 +98,6 @@ packages = ["src/dsvire"]
 
 [tool.hatch.build.targets.wheel.force-include]
 "src/dsvire/static/index.html" = "dsvire/static/index.html"
-"website/public" = "dsvire/static/site"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
