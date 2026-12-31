@@ -5,7 +5,7 @@ DS-ViRe returns cropped figures with page numbers, coordinates and SHA-256
 hashes. You can trace a pin assignment back to the document and inspect the
 evidence before you use it in a schematic.
 
-[Evidence explorer](website/README.md) · [Quick start](#quick-start) · [Extract evidence](#extract-evidence-from-a-pdf) · [Results](#measured-baseline) · [Contributing](CONTRIBUTING.md) · [Apache 2.0](LICENSE)
+[Evidence explorer](https://tokito.dev/dsvire/) · [Quick start](#quick-start) · [Extract evidence](#extract-evidence-from-a-pdf) · [Results](#measured-baseline) · [Contributing](CONTRIBUTING.md) · [Apache 2.0](LICENSE)
 
 ![TPS5430 pinout and pin table alongside the compiled schematic symbol](docs/assets/product-workflow.png)
 
