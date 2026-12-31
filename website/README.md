@@ -40,18 +40,18 @@ SITE_ROOT="$tools/site" NODE_PATH="$tools/node_modules" node website/tests/brows
 
 | Path | Responsibility |
 | --- | --- |
-| [`/`](https://dsvire.tokito.dev/) and `/assets/` | Public examples, fonts, styles, scripts and license notices. |
-| `/#docs` | Local setup and links to the repository guides. |
+| [Public explorer](https://tokito.dev/dsvire/) | Public examples, fonts, styles, scripts and license notices. |
+| [Quick start](https://tokito.dev/dsvire/#start) | Local setup and links to the repository guides. |
 | Private service root | Symbol Studio on the operator’s local service. Compiling a symbol requires a bearer token in production. |
 | `/v1/*` | Existing [API contracts](../docs/CONTRACTS.md), independent of the example. |
 | `/app/*` | Reserved for [tenant review](https://github.com/TokitoAI/tokito-dsvire/issues/159). No upload, login or handoff is implemented here. |
 
-DS-ViRe maintainers own the static files and checks. Only deploy the contents
-of `website/public/`. The Python wheel and service image stay independent.
-Keep credentials, uploads, test files and review artifacts out of the site.
-The platform operator routes only the homepage and its assets to the static
-server. The existing service handles all other paths. Publishing source alone
-does not update the hosted site.
+DS-ViRe maintainers own the sample data and the local example in
+`website/public/`. The [Tokito product site](https://tokito.dev/oss/) hosts
+the explorer under `/dsvire/`. It bundles a reviewed copy of the example.
+When updating the examples here, sync the browser logic and sample data
+with the product site and check the published page after its next release.
+The Python wheel, private service and API routes remain independent.
 
 ## Design and attribution
 

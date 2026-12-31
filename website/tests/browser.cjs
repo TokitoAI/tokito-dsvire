@@ -19,14 +19,15 @@ async function checkDrawing(page) {
       page.on("request", (r) => requests.push(r.url()));
       await page.route("**/*", (r) => {
         const url = new URL(r.request().url());
-        assert.equal(url.origin, "https://dsvire.tokito.dev");
+        assert.equal(url.origin, "https://example.test");
         const p = url.pathname;
         assert(p === "/" || /^\/assets\/[a-z0-9.-]+$/i.test(p));
         return r.fulfill({
           path: (process.env.SITE_ROOT || "website/public") + (p === "/" ? "/index.html" : p),
         });
       });
-      await page.goto("https://dsvire.tokito.dev/");
+      await page.goto("https://example.test/");
+      assert.equal(await page.locator("link[rel=canonical]").getAttribute("href"), "https://tokito.dev/dsvire/");
       await page.evaluate(() => document.fonts.ready);
       const count = requests.length;
       assert.deepEqual(errors, []);
